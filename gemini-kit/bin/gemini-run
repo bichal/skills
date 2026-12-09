@@ -5,11 +5,13 @@
 #   -m edit  permite editar archivos (accept-edits); los comandos de shell siguen denegados
 set -uo pipefail
 MODE=plan; EFF=medium; DIR=""
+[ "${1:-}" = "--check" ] && CHECK=1 || CHECK=0
+[ "$CHECK" = 1 ] && shift
 while getopts "m:e:d:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d) DIR="$OPTARG";; *) exit 2;; esac; done
 shift $((OPTIND-1)); TASK="${*:-}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 BACKEND=agy; use_api && BACKEND=api
-[ "${1:-}" = "--check" ] && { if [ "$BACKEND" = api ] || command -v agy >/dev/null; then echo "os=$(uname -s) backend=$BACKEND missing=none"; else echo "os=$(uname -s) backend=none missing=agy"; exit 1; fi; exit 0; }
+[ "$CHECK" = 1 ] && { if [ "$BACKEND" = api ] || command -v agy >/dev/null; then echo "os=$(uname -s) backend=$BACKEND missing=none"; else echo "os=$(uname -s) backend=none missing=agy"; exit 1; fi; exit 0; }
 [ "$BACKEND" = api ] || command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
 [ -z "$TASK" ] && { echo "Falta la tarea" >&2; exit 2; }
 case "$EFF" in low|medium|high) ;; *) echo "Esfuerzo inválido (low|medium|high; nunca xhigh/max)" >&2; exit 2;; esac
