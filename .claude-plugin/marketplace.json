@@ -1,0 +1,11 @@
+{
+  "name": "bichal-skills",
+  "owner": { "name": "bichal" },
+  "plugins": [
+    {
+      "name": "council",
+      "source": "./council",
+      "description": "Claude programa, Gemini revisa (skill /council + hook automático)."
+    }
+  ]
+}

@@ -56,5 +56,7 @@ Contexto de la tarea: ${CTX:-no indicado}
 
 DIFF:
 $DIFF"
+SCHEMA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/share/review.schema.json"
+[ -f "$SCHEMA" ] || SCHEMA="$HOME/.local/share/council/review.schema.json"
 agy -p "$PROMPT" --model "$MODEL" --mode plan --output-format json --print-timeout "${COUNCIL_TIMEOUT:-300}s" \
-  --json-schema "$HOME/.local/share/council/review.schema.json" </dev/null
+  --json-schema "$SCHEMA" </dev/null

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/bin/council-auto\"",
+            "timeout": 300,
+            "statusMessage": "Council: revisión con Gemini..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "council",
+  "version": "1.0.0",
+  "description": "Claude programa, Gemini (Antigravity CLI) revisa: skill /council y hook Stop automático con selección de modelo según tamaño y cuota.",
+  "author": { "name": "bichal" }
+}

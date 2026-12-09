@@ -5,7 +5,7 @@ $bin = Join-Path $HOME '.local/bin'; $share = Join-Path $HOME '.local/share/coun
 New-Item -ItemType Directory -Force -Path $bin, $share, $sk, (Split-Path $st) | Out-Null
 Copy-Item "$src/bin/*.ps1" $bin -Force
 Copy-Item "$src/share/review.schema.json" $share -Force
-Copy-Item "$src/skill/council/SKILL.md" $sk -Force
+Copy-Item "$src/skills/council/SKILL.md" $sk -Force
 Write-Host 'Scripts, esquema y skill instalados.'
 if (-not (Test-Path $st)) { '{}' | Set-Content $st -Encoding UTF8 }
 $raw = Get-Content $st -Raw

@@ -7,7 +7,7 @@ mkdir -p "$BIN" "$SHARE" "$SK" "$HOME/.claude"
 install -m 755 "$SRC"/bin/council-review "$SRC"/bin/council-auto "$BIN"/
 cp "$SRC"/bin/*.ps1 "$BIN"/
 cp "$SRC"/share/review.schema.json "$SHARE"/
-cp "$SRC"/skill/council/SKILL.md "$SK"/
+cp "$SRC"/skills/council/SKILL.md "$SK"/
 echo "Scripts, esquema y skill instalados."
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "AVISO: añade $BIN a tu PATH." ;; esac
 [ -f "$ST" ] || echo '{}' > "$ST"

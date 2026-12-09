@@ -8,14 +8,16 @@ description: Pide a Gemini (Antigravity CLI) una revisión independiente del có
 ## Paso 0: elegir variante y comprobar dependencias
 Hay dos variantes con el mismo comportamiento (misma skill, mismo esquema `review.schema.json`):
 - **Nativa de Windows (preferida allí):** `council-review.ps1` y `council-auto.ps1` en `~/.local/bin` (PowerShell 5.1+ o 7; no necesita Git Bash, `jq` ni `timeout`). Compruébala con `powershell -NoProfile -File "$HOME/.local/bin/council-review.ps1" -Check`.
-- **Bash (Linux, macOS, Git Bash, WSL):** `council-review` y `council-auto` (necesitan `agy`, `git` y, el hook, `jq`).
+- **Bash (Linux, macOS, Git Bash, WSL):** `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review"` y `council-auto` (necesitan `agy`, `git` y, el hook, `jq`).
 Elige la nativa si el sistema es Windows y el hook/Bash tool no corre en Git Bash ni WSL; si hay Git Bash o WSL y el usuario lo prefiere, la de bash. En caso de duda, pregunta con AskUserQuestion.
 
-Hook `Stop` en `~/.claude/settings.json` (fusiona con lo existente, no pises otros hooks):
+**Instalado como plugin** (`/plugin install council@bichal-skills`): el hook `Stop` y los scripts ya vienen incluidos en `${CLAUDE_PLUGIN_ROOT}`; no hay que registrar nada. Si `${CLAUDE_PLUGIN_ROOT}` aparece vacío, usa la instalación manual (`council/install.sh`). El hook del plugin usa bash (en Windows, Git Bash, que Claude Code ya requiere).
+
+Instalación manual: hook `Stop` en `~/.claude/settings.json` (fusiona con lo existente, no pises otros hooks):
 - Bash: `{"type":"command","command":"council-auto","timeout":300}`
 - Nativa Windows: `{"type":"command","command":"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$env:USERPROFILE\\.local\\bin\\council-auto.ps1\"","timeout":300}`
 
-Ejecuta `council-review --check` (o su equivalente `.ps1 -Check`). Imprime `os=<sistema> missing=<lista|none>`.
+Ejecuta `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review" --check` (o `council-review.ps1 -Check` en la variante nativa). Imprime `os=<sistema> missing=<lista|none>`.
 - `missing=none` → pasa al paso 1.
 - Si el comando mismo no existe, o falta algo (`agy`, `git`, `jq`, `timeout`):
   1. NO instales nada todavía. Pregunta con **AskUserQuestion**: "Council necesita instalar <lo que falta>. ¿Lo instalo?" (opciones: "Sí, instalar" / "No, ahora no").
@@ -30,7 +32,7 @@ Ejecuta `council-review --check` (o su equivalente `.ps1 -Check`). Imprime `os=<
 
 ## Paso 1: revisar
 1. Termina primero los cambios. No lances la revisión con trabajo a medias.
-2. Desde la raíz del repo: `council-review -c "<qué se quería lograr>"`
+2. Desde la raíz del repo: `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review" -c "<qué se quería lograr>"`
    (opcional tras `--`: argumentos de git diff, p. ej. `-- main...HEAD`).
 3. Lee `structured_output` del JSON (verdict, summary, findings). Si falta, mira `response`.
 4. Triaje propio: verifica cada hallazgo contra el código antes de aceptarlo. Gemini puede equivocarse.
