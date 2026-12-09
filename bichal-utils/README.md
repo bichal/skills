@@ -1,29 +1,33 @@
 # bichal-utils
 
-Personal utilities in one plugin: three Gemini skills and the `Explore` search agent.
+Personal utilities in one plugin: four `agy` skills and the `Explore` search agent.
 
-## Gemini skills
-Three skills on top of the Antigravity CLI (`agy`):
-- **`/gemini <task>`**: delegates the task to Gemini (read-only or edit mode, never runs commands).
-- **`/council`**: Gemini reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
-- **`/gemini-logout`**: revokes the Google token, deletes the local credentials and, optionally, history, logs and caches.
+## agy skills
+Four skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
+- **`/agy <task>`**: delegates the task to agy (read-only or edit mode, never runs commands).
+- **`/agy-council`**: agy reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
+- **`/agy-switch`**: changes the Google account: signs out (revoking the old token), clears the per-account caches and signs in again through Google's account chooser.
+- **`/agy-logout`**: revokes the Google token, deletes the local credentials and, optionally, history, logs and caches.
 
 Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
-- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the three skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
-- **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (council only; untested on real Windows).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the four skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
+- **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (agy-council only; untested on real Windows).
 
-Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `logout [--purge] [--force]`):
+Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `switch [--keep] [--force]`, `logout [--purge] [--force]`):
 - **Install:** in cloud sessions `agy` is installed without asking (also by the hook); on your own machine Claude asks first.
 - **Sign-in:** `agy-auth login` drives `agy` in a detached `tmux` session and prints the Google link; you open it, accept, and paste the code back in the chat. No terminal needed. Without `tmux`, run `agy` yourself.
-- **Logout:** `/gemini-logout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and deletes `~/.gemini/antigravity-cli/antigravity-oauth-token`; if revoking fails the token is kept so it can be retried (`--force` deletes it anyway). `--purge` also clears history, logs and caches. It never touches other running `agy` processes.
+- **Logout:** `/agy-logout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and deletes `~/.gemini/antigravity-cli/antigravity-oauth-token`; if revoking fails the token is kept so it can be retried (`--force` deletes it anyway). `--purge` also clears history, logs and caches. It never touches other running `agy` processes.
 
-The sign-in grants a long-lived refresh token (valid until revoked or unused for ~6 months). In an ephemeral cloud session the file disappears with the container, but the grant stays in your Google account until revoked: run `/gemini-logout` when you're done.
+The sign-in grants a long-lived refresh token (valid until revoked or unused for ~6 months). In an ephemeral cloud session the file disappears with the container, but the grant stays in your Google account until revoked: run `/agy-logout` when you're done.
+
+### Upgrading from 2.x
+Skills, scripts and settings were renamed: `/gemini` → `/agy`, `/council` → `/agy-council`, `/gemini-logout` → `/agy-logout`; `.nocouncil` → `.noagy`; cache `~/.cache/council` → `~/.cache/agy`; env vars `COUNCIL_*` → `AGY_*` (`AGY_MIN_LINES`, `AGY_MAX_ROUNDS`, `AGY_OFF`, `AGY_TIMEOUT`, `AGY_MODEL`, `AGY_FAMILY`, `AGY_MIN_QUOTA`, `AGY_DRYRUN`). Re-run `install.sh` for a manual install; it removes the old skills and hook.
 
 ### Settings (env vars)
-`COUNCIL_OFF=1`, `COUNCIL_MIN_LINES`, `COUNCIL_MAX_ROUNDS`, `COUNCIL_TIMEOUT`, `COUNCIL_MODEL`, `COUNCIL_FAMILY`, `COUNCIL_MIN_QUOTA`, `COUNCIL_DRYRUN=1`. Exclude a repo: empty `.nocouncil` file in its root.
+`AGY_OFF=1`, `AGY_MIN_LINES`, `AGY_MAX_ROUNDS`, `AGY_TIMEOUT`, `AGY_MODEL`, `AGY_FAMILY`, `AGY_MIN_QUOTA`, `AGY_DRYRUN=1`. Exclude a repo: empty `.noagy` file in its root.
 
 ### Notes
 - Each review sends the diff to Google: don't use it with sensitive data.

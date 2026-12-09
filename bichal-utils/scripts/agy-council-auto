@@ -1,49 +1,49 @@
 #!/usr/bin/env bash
 # Stop hook: automatic Gemini review when the diff is large.
-# Ajustes por entorno: COUNCIL_MIN_LINES (def. 40), COUNCIL_MAX_ROUNDS (def. 2), COUNCIL_OFF=1 (desactiva).
-# Per repo: create an empty .nocouncil file in the root to exclude it.
+# Ajustes por entorno: AGY_MIN_LINES (def. 40), AGY_MAX_ROUNDS (def. 2), AGY_OFF=1 (desactiva).
+# Per repo: create an empty .noagy file in the root to exclude it.
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"   # where the agy installer puts the binary
-[ "${COUNCIL_OFF:-0}" = "1" ] && exit 0
+[ "${AGY_OFF:-0}" = "1" ] && exit 0
 IN=$(cat)
-STATE="$HOME/.cache/council"; mkdir -p "$STATE"
+STATE="$HOME/.cache/agy"; mkdir -p "$STATE"
 # No jq needed here: minimal input JSON parsing with grep/sed.
 grep -Eq '"stop_hook_active" *: *true' <<<"$IN" && exit 0                 # evita bucles
 SID=$(sed -n 's/.*"session_id" *: *"\([^"]*\)".*/\1/p' <<<"$IN" | head -1); SID=${SID:-nosession}
 CWD=$(sed -n 's/.*"cwd" *: *"\([^"]*\)".*/\1/p' <<<"$IN" | head -1); [ -n "$CWD" ] && cd "$CWD" 2>/dev/null
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0           
-[ -e "$ROOT/.nocouncil" ] && exit 0
+[ -e "$ROOT/.noagy" ] && exit 0
 [ -e "$STATE/declined" ] && exit 0                                        # el usuario dijo "no instalar"
-source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
-DIFFTXT=$(council_diff 2>/dev/null)
+source "$(dirname "${BASH_SOURCE[0]}")/agy-lib.sh"
+DIFFTXT=$(agy_diff 2>/dev/null)
 LINES=$(printf '%s\n' "$DIFFTXT" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | wc -l)
-[ "$LINES" -lt "${COUNCIL_MIN_LINES:-40}" ] && exit 0
+[ "$LINES" -lt "${AGY_MIN_LINES:-40}" ] && exit 0
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Cloud sessions are throwaway containers: install agy without asking.
 [ "${CLAUDE_CODE_REMOTE:-}" = true ] && ! command -v agy >/dev/null 2>&1 && bash "$HERE/agy-auth" install >/dev/null 2>&1
 missing=(); for c in agy jq; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
 if [ ${#missing[@]} -gt 0 ]; then
   [ -e "$STATE/asked-$SID" ] && exit 0; touch "$STATE/asked-$SID"      # warn once per session
-  printf '{"decision":"block","reason":"Council cannot review this change: missing %s. Before continuing, use AskUserQuestion to ask the user whether to install it (yes/no) and follow the council skill steps. Install nothing without an explicit yes."}\n' "${missing[*]}"
+  printf '{"decision":"block","reason":"agy council cannot review this change: missing %s. Before continuing, use AskUserQuestion to ask the user whether to install it (yes/no) and follow the agy-council skill steps. Install nothing without an explicit yes."}\n' "${missing[*]}"
   exit 0
 fi
 if ! agy usage </dev/null >/dev/null 2>&1; then
   [ -e "$STATE/login-asked-$SID" ] && exit 0; touch "$STATE/login-asked-$SID"   # ask once per session
-  printf '{"decision":"block","reason":"Council cannot review this change: agy is not signed in. Follow the sign-in steps of the council skill (agy-auth login, give the user the link, agy-auth code)."}\n'
+  printf '{"decision":"block","reason":"agy council cannot review this change: agy is not signed in. Follow the sign-in steps of the agy-council skill (agy-auth login, give the user the link, agy-auth code)."}\n'
   exit 0
 fi
 HASH=$(printf '%s' "$DIFFTXT" | git hash-object --stdin)
 [ -e "$STATE/seen-$HASH" ] && exit 0                                      # ya revisado
 ROUNDS_F="$STATE/rounds-$SID"; ROUNDS=$(cat "$ROUNDS_F" 2>/dev/null || echo 0)
-[ "$ROUNDS" -ge "${COUNCIL_MAX_ROUNDS:-2}" ] && exit 0
+[ "$ROUNDS" -ge "${AGY_MAX_ROUNDS:-2}" ] && exit 0
 echo $((ROUNDS+1)) > "$ROUNDS_F"     # count the attempt (caps retries), but only mark the diff once reviewed
-OUT=$(cd "$ROOT" && bash "$HERE/council-review" -c "Automatic review after a $LINES-line change" 2>/dev/null) || exit 0
+OUT=$(cd "$ROOT" && bash "$HERE/agy-council-review" -c "Automatic review after a $LINES-line change" 2>/dev/null) || exit 0
 RES=$(jq -c '.structured_output // empty' <<<"$OUT" 2>/dev/null)
 [ -z "$RES" ] && exit 0               # failed, timed out or skipped for quota: try again on a later stop
 touch "$STATE/seen-$HASH"
 N=$(jq '[.findings[] | select(.severity=="high" or .severity=="medium")] | length' <<<"$RES")
 if [ "${N:-0}" -eq 0 ]; then
-  jq -n --arg m "Council (Gemini): no relevant problems in $LINES lines." '{systemMessage:$m}'; exit 0
+  jq -n --arg m "agy council: no relevant problems in $LINES lines." '{systemMessage:$m}'; exit 0
 fi
-REASON=$(jq -r '"Council (Gemini) reviewed the diff and reports:\n" + .summary + "\n\n" + ([.findings[] | select(.severity!="low") | "- [\(.severity)] \(.file):\(.line // "?") \(.issue) → \(.suggestion // "")"] | join("\n")) + "\n\nVerify each finding against the code before accepting it (Gemini can be wrong); fix the real ones and tell the user which you reject and why."' <<<"$RES")
+REASON=$(jq -r '"agy council reviewed the diff and reports:\n" + .summary + "\n\n" + ([.findings[] | select(.severity!="low") | "- [\(.severity)] \(.file):\(.line // "?") \(.issue) → \(.suggestion // "")"] | join("\n")) + "\n\nVerify each finding against the code before accepting it (Gemini can be wrong); fix the real ones and tell the user which you reject and why."' <<<"$RES")
 jq -n --arg r "$REASON" '{decision:"block", reason:$r}'

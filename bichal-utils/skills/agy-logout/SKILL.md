@@ -1,17 +1,17 @@
 ---
-name: gemini-logout
-description: Sign out of the Antigravity CLI (agy) used by /gemini and /council - revoke the Google token, delete local credentials and optionally clear history, logs and caches. Use when the user says "gemini logout", "sign out of gemini/agy", "revoke the token", "clean up gemini", or is done using Gemini in a cloud session.
+name: agy-logout
+description: Sign out of the Antigravity CLI (agy) used by /agy and /agy-council - revoke the Google token, delete local credentials and optionally clear history, logs and caches. Use when the user says "gemini logout", "sign out of gemini/agy", "revoke the token", "clean up gemini", or is done using Gemini in a cloud session.
 ---
 
-# Gemini logout
+# agy logout
 
 1. Ask with **AskUserQuestion** whether to also clear history, logs and caches (Sign out only / Sign out and clear everything).
 2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-auth" logout` (add `--purge` to clear everything). It:
    - revokes the refresh token at Google (`https://oauth2.googleapis.com/revoke`), so the grant is dead, not just forgotten locally;
    - deletes `~/.gemini/antigravity-cli/antigravity-oauth-token` and `~/.config/antigravity/credential-user-scope`;
-   - with `--purge`: also conversations, logs, crash dumps and the `agy`/council caches. The `agy` binary stays installed.
+   - with `--purge`: also conversations, logs, crash dumps and the `agy`/agy-council caches. The `agy` binary stays installed.
 3. Read the output `signed_in=no revoked=<yes|none>`:
    - `revoked=yes`: done.
    - `revoked=none`: there was no token (already signed out).
    - Exit 1 with "revoke failed": the token file was kept. Retry later; if it keeps failing, ask the user, then run with `--force` to delete it anyway and tell them to remove access by hand: Google account → Security → Third-party access → Antigravity.
-4. Report what was removed. To use `/gemini` or `/council` again, a new sign-in is needed.
+4. Report what was removed. To use `/agy` or `/agy-council` again, a new sign-in is needed.

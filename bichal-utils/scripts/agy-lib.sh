@@ -1,22 +1,22 @@
-# lib-model.sh — efficient Gemini model selection (sourced). Never xhigh/max, Gemini quota pool only.
+# agy-lib.sh — efficient Gemini model selection (sourced). Never xhigh/max, Gemini quota pool only.
 # pick_model EFF FAM  → define MODEL, Q5, QW. Returns 0 ok, 10 quota exhausted (skip), 11 no suitable model.
 pick_model() {
-  local EFF="$1" FAM="$2" STATE="$HOME/.cache/council" USAGE MF OK c e
+  local EFF="$1" FAM="$2" STATE="$HOME/.cache/agy" USAGE MF OK c e
   mkdir -p "$STATE"
-  [ -n "${COUNCIL_FAMILY:-}" ] && FAM="$COUNCIL_FAMILY"
+  [ -n "${AGY_FAMILY:-}" ] && FAM="$AGY_FAMILY"
   local UF="$STATE/usage.txt"
   if [ ! -s "$UF" ] || [ -n "$(find "$UF" -mmin +2 2>/dev/null)" ]; then agy usage 2>/dev/null </dev/null > "$UF.tmp" && [ -s "$UF.tmp" ] && mv "$UF.tmp" "$UF"; fi
   USAGE=$(cat "$UF" 2>/dev/null)
   _q(){ awk -F'\t' -v k="$1" '$1=="Gemini Models" && index($2,k){gsub(/%/,"",$3);print $3+0;exit}' <<<"$USAGE"; }
   Q5=$(_q "Five Hour"); QW=$(_q "Weekly"); Q5=${Q5:-100}; QW=${QW:-100}
-  if [ "$Q5" -lt "${COUNCIL_MIN_QUOTA:-10}" ] || [ "$QW" -lt 5 ]; then
+  if [ "$Q5" -lt "${AGY_MIN_QUOTA:-10}" ] || [ "$QW" -lt 5 ]; then
     echo "Skipped: Gemini quota low (5h=${Q5}%, weekly=${QW}%)" >&2; return 10; fi
   if [ "$Q5" -lt 30 ] || [ "$QW" -lt 15 ]; then EFF=low; FAM=hydrogen; fi
   MF="$STATE/models.txt"
   if [ ! -s "$MF" ] || [ -n "$(find "$MF" -mmin +360 2>/dev/null)" ]; then
     agy models 2>/dev/null </dev/null | cut -f1 | grep -E '^gemini-' > "$MF.tmp" && mv "$MF.tmp" "$MF"; fi
   OK=$(grep -E '^gemini-[0-9]+(\.[0-9]+)?-[a-z0-9]+-(low|medium|high)$' "$MF" 2>/dev/null)
-  MODEL="${COUNCIL_MODEL:-}"
+  MODEL="${AGY_MODEL:-}"
   if [ -z "$MODEL" ]; then
     for e in $EFF medium low; do
       c=$(grep -E -- "-${FAM}-${e}$" <<<"$OK" | sort -V | tail -1); [ -n "$c" ] && { MODEL=$c; break; }
@@ -27,9 +27,9 @@ pick_model() {
   return 0
 }
 
-# council_diff [git diff args]: tracked changes (HEAD, or the empty tree in a repo without commits) plus
+# agy_diff [git diff args]: tracked changes (HEAD, or the empty tree in a repo without commits) plus
 # NEW untracked text files (respecting .gitignore, skipping binaries and files > 200 KB).
-council_diff() {
+agy_diff() {
   if [ $# -gt 0 ]; then git diff "$@"; return; fi
   local base=HEAD f
   git rev-parse --verify -q HEAD >/dev/null || base=$(git hash-object -t tree /dev/null)

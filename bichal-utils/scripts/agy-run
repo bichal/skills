@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# gemini-run: delegates a task to Gemini (agy) in the current directory.
-# Usage: gemini-run [-m plan|edit] [-e low|medium|high] [-d dir] "task"
+# agy-run: delegates a task to Gemini (agy) in the current directory.
+# Usage: agy-run [-m plan|edit] [-e low|medium|high] [-d dir] "task"
 #   -m plan  (def.) read-only: analyze/explain/propose, modifies nothing
 #   -m edit  allows file edits (accept-edits); shell commands stay denied
 set -uo pipefail
@@ -13,14 +13,14 @@ shift $((OPTIND-1)); TASK="${*:-}"
 [ "$CHECK" = 1 ] && { command -v agy >/dev/null || { echo "os=$(uname -s) missing=agy signed_in=no"; exit 1; }
   agy usage </dev/null >/dev/null 2>&1 || { echo "os=$(uname -s) missing=none signed_in=no"; exit 1; }
   echo "os=$(uname -s) missing=none signed_in=yes"; exit 0; }
-command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
+command -v agy >/dev/null 2>&1 || { echo "AGY_MISSING: agy" >&2; exit 3; }
 [ -z "$TASK" ] && { echo "Missing task" >&2; exit 2; }
 case "$EFF" in low|medium|high) ;; *) echo "Invalid effort (low|medium|high; never xhigh/max)" >&2; exit 2;; esac
 case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Invalid mode (plan|edit)" >&2; exit 2;; esac
 [ -n "$DIR" ] && { cd "$DIR" || exit 2; }
 case "$EFF" in low) FAM=hydrogen;; medium) FAM=carbon;; high) FAM=neon;; esac
-source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/agy-lib.sh"
 pick_model "$EFF" "$FAM" || exit 0
-echo "Gemini: model=$MODEL mode=$AMODE (quota5h=${Q5}%, weekly=${QW}%)" >&2
-[ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0
-agy -p "$TASK" --model "$MODEL" --mode "$AMODE" --output-format json --print-timeout "${COUNCIL_TIMEOUT:-600}s" </dev/null
+echo "agy: model=$MODEL mode=$AMODE (quota5h=${Q5}%, weekly=${QW}%)" >&2
+[ "${AGY_DRYRUN:-0}" = 1 ] && exit 0
+agy -p "$TASK" --model "$MODEL" --mode "$AMODE" --output-format json --print-timeout "${AGY_TIMEOUT:-600}s" </dev/null

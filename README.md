@@ -13,9 +13,9 @@ Previously `gemini-kit` and `explore` were separate plugins; both are now `bicha
 
 | Plugin | What it does |
 |---|---|
-| [`bichal-utils/`](bichal-utils/) | `/gemini <task>` delegates a task to Gemini (Antigravity CLI); `/council` has Gemini review Claude's code, with an automatic `Stop` hook; `/gemini-logout` revokes and clears the sign-in; `Explore` agent: read-only search on Haiku with adaptive depth and deep image, PDF and notebook analysis. |
+| [`bichal-utils/`](bichal-utils/) | `/agy <task>` delegates a task to the Antigravity CLI (`agy`); `/agy-council` has agy review Claude's code, with an automatic `Stop` hook; `/agy-switch` changes the Google account; `/agy-logout` revokes and clears the sign-in; `Explore` agent: read-only search on Haiku with adaptive depth and deep image, PDF and notebook analysis. |
 
 ## Cloud sessions
-In an Anthropic-hosted Claude Code environment, a session does **not** load marketplaces declared in a repo's `.claude/settings.json` nor plugins installed on your machine ([what carries over](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup)). Cloud plugins are added to your **claude.ai account**: open [claude.ai/customize/plugins](https://claude.ai/customize/plugins), add `bichal/skills`, enable `bichal-utils`, then start a **new** session. The first `/gemini` or `/council` installs `agy` and gives you a Google sign-in link; paste the code back in the chat (see `bichal-utils/README.md`).
+In an Anthropic-hosted Claude Code environment, a session does **not** load marketplaces declared in a repo's `.claude/settings.json` nor plugins installed on your machine ([what carries over](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup)). Cloud plugins are added to your **claude.ai account**: open [claude.ai/customize/plugins](https://claude.ai/customize/plugins), add `bichal/skills`, enable `bichal-utils`, then start a **new** session. The first `/agy` or `/agy-council` installs `agy` and gives you a Google sign-in link; paste the code back in the chat (see `bichal-utils/README.md`).
 
 License: MIT.

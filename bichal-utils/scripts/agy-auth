@@ -5,6 +5,8 @@
 #   agy-auth install       -> runs the official installer (verifies SHA512)
 #   agy-auth login         -> starts the sign-in in a detached tmux session, prints LOGIN_URL=<url>
 #   agy-auth code <code>   -> sends the one-time code from the Google page, prints signed_in=<yes|no>
+#   agy-auth switch [--keep] [--force] -> changes the Google account: signs out (revokes the old token unless --keep),
+#                          clears the per-account quota/model caches, then starts a new sign-in (prints LOGIN_URL=<url>)
 #   agy-auth logout [--purge] [--force] -> revokes the token at Google, deletes local credentials
 #                          (--purge: also history, logs, caches; --force: delete even if revoking failed)
 set -uo pipefail
@@ -19,6 +21,38 @@ signed_in() { installed && agy usage </dev/null >/dev/null 2>&1; }   # exits 1 w
 screen() { tmux capture-pane -p -t "$SESSION" 2>/dev/null | tr -d '\n'; }
 wait_for() { # wait_for <regex> <seconds>
   local i; for ((i = 0; i < $2 * 2; i++)); do screen | grep -qE "$1" && return 0; sleep 0.5; done; return 1
+}
+
+# do_logout [--purge] [--force] [--keep]: revoke + delete local credentials (--keep: delete the local copy but do not revoke).
+do_logout() {
+    # 1) Revoke the grant at Google (kills the refresh token, not just the local copy).
+    # 2) Delete the local credentials. 3) With --purge, also conversations, logs and caches.
+    # If revoking fails the token file is kept so it can be retried; --force deletes it anyway.
+    opts=" $* "
+    tmux kill-session -t "$SESSION" 2>/dev/null   # only our own sign-in session, never other agy processes
+    tok="$STATE/antigravity-oauth-token"
+    revoked=none
+    if [ -f "$tok" ] && [[ "$opts" == *" --keep "* ]]; then
+      revoked=skipped   # keep the grant alive at Google (the old account stays authorized elsewhere)
+    elif [ -f "$tok" ]; then
+      rt=$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["token"]; print(t.get("refresh_token") or t.get("access_token") or "", end="")' "$tok" 2>/dev/null)
+      revoked=no
+      # Token goes through stdin, never on the command line.
+      [ -n "$rt" ] && printf '%s' "$rt" | curl -fsS -o /dev/null --max-time 20 --data-urlencode token@- \
+        https://oauth2.googleapis.com/revoke && revoked=yes
+      unset rt
+      if [ "$revoked" = no ] && [[ "$opts" != *" --force "* ]]; then
+        echo "revoke failed: token kept so you can retry (or run with --force to delete it anyway)" >&2; exit 1
+      fi
+    fi
+    rm -f "$tok" "$HOME/.config/antigravity/credential-user-scope"
+    # Check before purging: running agy recreates its logs and caches.
+    signed_in && { echo "still signed in: credentials are stored somewhere else" >&2; exit 1; }
+    if [[ "$opts" == *" --purge "* ]]; then
+      rm -rf "$STATE/conversations" "$STATE/conversation_summaries.db" "$STATE/brain" "$STATE/implicit" \
+             "$STATE/cache" "$STATE/log" "$STATE/cli.log" "$STATE/crashes" "$HOME/.cache/antigravity" "$HOME/.cache/agy"
+    fi
+    echo "signed_in=no revoked=$revoked"
 }
 
 case "${1:-status}" in
@@ -43,6 +77,8 @@ case "${1:-status}" in
     wait_for 'state=' 30 || { echo "no sign-in URL" >&2; exit 1; }
     url=$(tmux capture-pane -p -t "$SESSION" | grep -o 'https://accounts\.google\.com/[^ ]*' | head -1)
     [ -n "$url" ] || { echo "no sign-in URL" >&2; exit 1; }
+    # Force Google's account chooser so a browser already signed in to another account does not skip it.
+    case "$url" in *prompt=*) ;; *) url="$url&prompt=select_account" ;; esac
     echo "LOGIN_URL=$url" ;;
 
   code)
@@ -54,32 +90,13 @@ case "${1:-status}" in
     signed_in && echo "signed_in=yes" || { echo "signed_in=no (wrong or expired code: run 'agy-auth login' again)"; exit 1; } ;;
 
   logout)
-    # 1) Revoke the grant at Google (kills the refresh token, not just the local copy).
-    # 2) Delete the local credentials. 3) With --purge, also conversations, logs and caches.
-    # If revoking fails the token file is kept so it can be retried; --force deletes it anyway.
-    opts=" ${*:2} "
-    tmux kill-session -t "$SESSION" 2>/dev/null   # only our own sign-in session, never other agy processes
-    tok="$STATE/antigravity-oauth-token"
-    revoked=none
-    if [ -f "$tok" ]; then
-      rt=$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["token"]; print(t.get("refresh_token") or t.get("access_token") or "", end="")' "$tok" 2>/dev/null)
-      revoked=no
-      # Token goes through stdin, never on the command line.
-      [ -n "$rt" ] && printf '%s' "$rt" | curl -fsS -o /dev/null --max-time 20 --data-urlencode token@- \
-        https://oauth2.googleapis.com/revoke && revoked=yes
-      unset rt
-      if [ "$revoked" = no ] && [[ "$opts" != *" --force "* ]]; then
-        echo "revoke failed: token kept so you can retry (or run with --force to delete it anyway)" >&2; exit 1
-      fi
-    fi
-    rm -f "$tok" "$HOME/.config/antigravity/credential-user-scope"
-    # Check before purging: running agy recreates its logs and caches.
-    signed_in && { echo "still signed in: credentials are stored somewhere else" >&2; exit 1; }
-    if [[ "$opts" == *" --purge "* ]]; then
-      rm -rf "$STATE/conversations" "$STATE/conversation_summaries.db" "$STATE/brain" "$STATE/implicit" \
-             "$STATE/cache" "$STATE/log" "$STATE/cli.log" "$STATE/crashes" "$HOME/.cache/antigravity" "$HOME/.cache/council"
-    fi
-    echo "signed_in=no revoked=$revoked" ;;
+    do_logout "${@:2}" || exit $? ;;
 
-  *) sed -n '2,10p' "$0" >&2; exit 2 ;;
+  switch)
+    # Different account, different quota: drop the cached usage and model list too.
+    do_logout "${@:2}" || exit $?
+    rm -f "$HOME/.cache/agy/usage.txt" "$HOME/.cache/agy/models.txt"
+    exec bash "$0" login ;;
+
+  *) sed -n '2,13p' "$0" >&2; exit 2 ;;
 esac

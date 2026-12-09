@@ -5,9 +5,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/council-auto\"",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/agy-council-auto\"",
             "timeout": 300,
-            "statusMessage": "Council: Gemini review..."
+            "statusMessage": "agy council: review..."
           }
         ]
       }
