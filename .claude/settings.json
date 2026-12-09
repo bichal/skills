@@ -1,0 +1,6 @@
+{
+  "extraKnownMarketplaces": {
+    "bichal-skills": { "source": { "source": "github", "repo": "bichal/skills" } }
+  },
+  "enabledPlugins": { "gemini-kit@bichal-skills": true }
+}
