@@ -7,8 +7,8 @@
     {
       "name": "gemini-kit",
       "source": "./gemini-kit",
-      "description": "/gemini delega tareas a Gemini; /council hace que Gemini revise el código de Claude."
+      "description": "/gemini delegates tasks to Gemini; /council has Gemini review Claude's code."
     }
   ],
-  "description": "Plugins personales de Claude Code: herramientas para trabajar con Gemini (Antigravity CLI)."
+  "description": "Personal Claude Code plugins: tools for working with Gemini (Antigravity CLI)."
 }

@@ -1,30 +1,23 @@
 # gemini-kit
 
-Dos skills sobre Antigravity CLI (`agy`): **`/gemini <tarea>`** delega la tarea a Gemini (modo solo lectura o edición, sin ejecutar comandos); **`/council`** hace que Gemini revise el código de Claude. Skill `/council` + hook `Stop` automático
-cuando el diff supera 40 líneas. Elige modelo y esfuerzo según tamaño/riesgo, nunca `xhigh`/`max`,
-solo la bolsa Gemini y respetando la cuota (`agy usage`).
+Two skills on top of the Antigravity CLI (`agy`):
+- **`/gemini <task>`**: delegates the task to Gemini (read-only or edit mode, never runs commands).
+- **`/council`**: Gemini reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
 
-## Instalar
-**Recomendado (plugin):** `/plugin marketplace add bichal/skills` y `/plugin install gemini-kit@bichal-skills`. El hook va incluido; no lo registres también en `settings.json` o se ejecutaría dos veces.
+Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
-**Manual (sin plugin):**
-- Linux / macOS / Git Bash / WSL: `bash install.sh` (con `bash` porque la subida web de GitHub no conserva el bit ejecutable) (necesita `git`, `jq`; `agy` se instala si aceptas cuando Claude pregunte)
-- Windows nativo: `powershell -ExecutionPolicy Bypass -File install.ps1`
+## Install
+- **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install gemini-kit@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit).
+- **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (council only; untested on real Windows).
 
-Los dos son idempotentes y hacen copia de `~/.claude/settings.json`. Para actualizar: `git pull` y volver a ejecutar.
+If `agy` is missing, Claude asks before installing it. Login is done by you via URL + one-time code.
 
-## Ajustes (variables de entorno)
-`COUNCIL_OFF=1`, `COUNCIL_MIN_LINES`, `COUNCIL_MAX_ROUNDS`, `COUNCIL_TIMEOUT`, `COUNCIL_MODEL`,
-`COUNCIL_FAMILY`, `COUNCIL_MIN_QUOTA`, `COUNCIL_DRYRUN=1`. Excluir un repo: fichero `.nocouncil` en su raíz.
+## Settings (env vars)
+`COUNCIL_OFF=1`, `COUNCIL_MIN_LINES`, `COUNCIL_MAX_ROUNDS`, `COUNCIL_TIMEOUT`, `COUNCIL_MODEL`, `COUNCIL_FAMILY`, `COUNCIL_MIN_QUOTA`, `COUNCIL_DRYRUN=1`. Exclude a repo: empty `.nocouncil` file in its root.
 
-## Avisos
-- Cada revisión envía el diff a Google. No lo uses con datos sensibles.
-- Usar `agy` desde un agente de terceros es zona gris en los términos de Antigravity: revisa la Sección 6.
-- Probado en Linux. Las versiones `.ps1` (Windows nativo) no se han probado en Windows real.
-
-## En la nube (sin `agy` preinstalado)
-Comprobado en una sesión en la nube: `agy` se instala con el comando oficial (la skill pregunta antes) y el login funciona por **URL + código de un solo uso**: abres la URL con tu cuenta de Google y pegas el código; el agente nunca ve tus credenciales. Luego `agy -p` (lo que usan `/gemini` y `/council`) funciona con tu cuota normal.
-- El token queda guardado en el contenedor mientras dure la sesión; en entornos efímeros habrá que repetir el login. Para revocarlo: cuenta de Google → Seguridad → Acceso de terceros → Antigravity.
-- `agy --remote-agent` no admite `-p` y puede no estar activado en tu cuenta (`cloud conversations are not enabled`); no hace falta para este plugin.
-- Al iniciar sesión, revisa la casilla de compartir interacciones para mejorar Antigravity (viene marcada por defecto).
-- Los npm/pip llamados `agy` **no** son este CLI.
+## Notes
+- Each review sends the diff to Google: don't use it with sensitive data.
+- Wrapping `agy` in a third-party agent is a gray area in Antigravity's terms: check section 6.
+- Cloud: `agy` installs with the official command and logs in by URL + code; the token lasts only for the session in ephemeral environments (revoke: Google account → Security → Third-party access → Antigravity). `agy --remote-agent` has no `-p` support and may be disabled; not needed here. The npm/pip packages named `agy` are **not** this CLI.
+- Tested on Linux only.

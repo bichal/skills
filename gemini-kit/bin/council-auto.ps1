@@ -1,5 +1,5 @@
-# council-auto.ps1 — hook Stop NATIVO de Windows. Equivale a council-auto (bash).
-# Entorno: COUNCIL_MIN_LINES (40), COUNCIL_MAX_ROUNDS (2), COUNCIL_OFF=1. Excluir repo: fichero .nocouncil en su raíz.
+# council-auto.ps1 — NATIVE Windows Stop hook. Equivalent to council-auto (bash).
+# Env: COUNCIL_MIN_LINES (40), COUNCIL_MAX_ROUNDS (2), COUNCIL_OFF=1. Exclude a repo: .nocouncil file in its root.
 $ErrorActionPreference = 'SilentlyContinue'
 if ($env:COUNCIL_OFF -eq '1') { exit 0 }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -35,13 +35,13 @@ if ($rounds -ge $maxR) { exit 0 }
 Set-Content -Path $roundsF -Value ($rounds + 1); New-Item -ItemType File -Force -Path (Join-Path $state "seen-$hash") | Out-Null
 
 Push-Location $root
-$raw = & (Join-Path $PSScriptRoot 'council-review.ps1') -Context "Revisión automática tras un cambio de $lines líneas" 2>$null
+$raw = & (Join-Path $PSScriptRoot 'council-review.ps1') -Context "Automatic review after a $lines-line change" 2>$null
 Pop-Location
 try { $res = ($raw -join "`n") | ConvertFrom-Json } catch { exit 0 }
 $so = $res.structured_output; if (-not $so) { exit 0 }
 $important = @($so.findings | Where-Object { $_.severity -eq 'high' -or $_.severity -eq 'medium' })
-if ($important.Count -eq 0) { @{ systemMessage = "Council (Gemini): sin problemas relevantes en $lines líneas." } | ConvertTo-Json -Compress; exit 0 }
+if ($important.Count -eq 0) { @{ systemMessage = "Council (Gemini): no relevant problems in $lines lines." } | ConvertTo-Json -Compress; exit 0 }
 $items = $important | ForEach-Object { "- [$($_.severity)] $($_.file):$(if ($_.line) { $_.line } else { '?' }) $($_.issue) -> $($_.suggestion)" }
-$reason = "Council (Gemini) revisó el diff y reporta:`n$($so.summary)`n`n" + ($items -join "`n") + "`n`nVerifica cada hallazgo contra el código antes de aceptarlo (Gemini puede equivocarse); corrige los reales y explica al usuario cuáles descartas y por qué."
+$reason = "Council (Gemini) reviewed the diff and reports:`n$($so.summary)`n`n" + ($items -join "`n") + "`n`nVerify each finding against the code before accepting it (Gemini can be wrong); fix the real ones and tell the user which you reject and why."
 @{ decision = 'block'; reason = $reason } | ConvertTo-Json -Compress
 exit 0

@@ -1,5 +1,5 @@
-# council-review.ps1 — versión NATIVA de Windows (PowerShell 5.1+ y 7). Equivale a council-review (bash).
-# Uso: council-review.ps1 [-c "contexto"] [-Check] [args de git diff]   (sin args: git diff HEAD)
+# council-review.ps1 — NATIVE Windows version (PowerShell 5.1+ and 7). Equivalent to council-review (bash).
+# Usage: council-review.ps1 [-c "context"] [-Check] [git diff args]   (no args: git diff HEAD)
 param(
   [Alias('c')][string]$Context = '',
   [switch]$Check,
@@ -17,11 +17,11 @@ if ($Check) {
 if ($missing.Count) { [Console]::Error.WriteLine("COUNCIL_MISSING: " + ($missing -join ' ')); exit 3 }
 
 git rev-parse --git-dir *> $null
-if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('No es un repo git'); exit 2 }
+if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('Not a git repo'); exit 2 }
 if ($GitArgs -and $GitArgs[0] -eq '--') { $GitArgs = $GitArgs | Select-Object -Skip 1 }
 $diff = if ($GitArgs) { (git diff @GitArgs) -join "`n" } else { (git diff HEAD) -join "`n" }
-if (-not $diff) { [Console]::Error.WriteLine('Sin cambios que revisar'); exit 0 }
-$max = 20000   # Windows limita la línea de comandos a ~32 KB
+if (-not $diff) { [Console]::Error.WriteLine('No changes to review'); exit 0 }
+$max = 20000   # Windows limits the command line to ~32 KB
 if ($diff.Length -gt $max) { $diff = $diff.Substring(0, $max) + "`n[... diff truncado; revisa el resto con git diff ...]" }
 
 function ConvertTo-WinArg([string]$s) {   # reglas de CommandLineToArgvW
@@ -31,7 +31,7 @@ function ConvertTo-WinArg([string]$s) {   # reglas de CommandLineToArgvW
   return '"' + $s + '"'
 }
 
-# ---- Selección de modelo/esfuerzo: solo bolsa Gemini, nunca xhigh/max ----
+# ---- Model/effort selection: Gemini quota pool only, never xhigh/max ----
 $state = Join-Path $HOME '.cache/council'; New-Item -ItemType Directory -Force -Path $state | Out-Null
 $changed = @($diff -split "`n" | Where-Object { $_ -match '^[+-]' -and $_ -notmatch '^(\+\+\+|---)' })
 $lines = $changed.Count
@@ -52,7 +52,7 @@ $usage = (Get-AgyText @('usage')) -split "`r?`n"
 function Get-Quota([string]$k) { foreach ($l in $usage) { $f = $l -split "`t"; if ($f[0] -eq 'Gemini Models' -and $f[1] -like "*$k*") { return [int]($f[2] -replace '%', '') } }; return 100 }
 $q5 = Get-Quota 'Five Hour'; $qw = Get-Quota 'Weekly'
 $minQ = if ($env:COUNCIL_MIN_QUOTA) { [int]$env:COUNCIL_MIN_QUOTA } else { 10 }
-if ($q5 -lt $minQ -or $qw -lt 5) { [Console]::Error.WriteLine("Council omitido: cuota Gemini baja (5h=$q5%, semana=$qw%)"); exit 0 }
+if ($q5 -lt $minQ -or $qw -lt 5) { [Console]::Error.WriteLine("Council skipped: Gemini quota low (5h=$q5%, weekly=$qw%)"); exit 0 }
 if ($q5 -lt 30 -or $qw -lt 15) { $eff = 'low'; $fam = 'hydrogen' }
 $mf = Join-Path $state 'models.txt'
 if (-not (Test-Path $mf) -or ((Get-Date) - (Get-Item $mf).LastWriteTime).TotalMinutes -gt 360) {
@@ -64,13 +64,13 @@ function Get-Newest($list) { $list | Sort-Object { [version]((($_ -split '-')[1]
 $model = $env:COUNCIL_MODEL
 if (-not $model) {
   foreach ($e in @($eff, 'medium', 'low')) { $c = Get-Newest ($ok | Where-Object { $_ -like "*-$fam-$e" }); if ($c) { $model = $c; break } }
-  if (-not $model) { $model = Get-Newest ($ok | Where-Object { $_ -like "*-$eff" }) }   # modelo Gemini más nuevo disponible
+  if (-not $model) { $model = Get-Newest ($ok | Where-Object { $_ -like "*-$eff" }) }   # newest available Gemini model
 }
-if (-not $model -or $model -match '(xhigh|max)$' -or $model -match '^(claude|gpt)-') { [Console]::Error.WriteLine('Council: sin modelo Gemini adecuado'); exit 0 }
-[Console]::Error.WriteLine("Council: modelo=$model (líneas=$lines, sensible=$([int]$sens), cuota5h=$q5%, semana=$qw%)")
+if (-not $model -or $model -match '(xhigh|max)$' -or $model -match '^(claude|gpt)-') { [Console]::Error.WriteLine('Council: no suitable Gemini model'); exit 0 }
+[Console]::Error.WriteLine("Council: model=$model (lines=$lines, sensitive=$([int]$sens), quota5h=$q5%, weekly=$qw%)")
 if ($env:COUNCIL_DRYRUN -eq '1') { exit 0 }
-if (-not $Context) { $Context = 'no indicado' }
-$prompt = "Eres revisor de código. No uses herramientas ni ejecutes comandos: todo lo necesario está en el diff de abajo. No modifiques nada. Revisa el diff buscando bugs de correctitud, casos límite, seguridad, regresiones y problemas de mantenimiento. Ignora estilo menor. Si no hay problemas reales, verdict=ok y findings vacío. Responde en español.`nContexto de la tarea: $Context`n`nDIFF:`n$diff"
+if (-not $Context) { $Context = 'not given' }
+$prompt = "You are a code reviewer. Do not use tools or run commands: everything needed is in the diff below. Do not modify anything. Review the diff for correctness bugs, edge cases, security, regressions and maintainability problems. Ignore minor style. If there are no real problems, verdict=ok and empty findings. Answer in English.`nTask context: $Context`n`nDIFF:`n$diff"
 
 $timeout = if ($env:COUNCIL_TIMEOUT) { [int]$env:COUNCIL_TIMEOUT } else { 300 }
 $schema = Join-Path $HOME '.local/share/council/review.schema.json'
@@ -83,7 +83,7 @@ $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
 $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
 $psi.StandardOutputEncoding = $utf8; $psi.StandardErrorEncoding = $utf8
 $p = [System.Diagnostics.Process]::Start($psi)
-$p.StandardInput.Close()                         # equivale a </dev/null: evita cuelgues sin TTY
+$p.StandardInput.Close()                         # same as </dev/null: avoids hangs without a TTY
 $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
 if (-not $p.WaitForExit(($timeout + 30) * 1000)) { $p.Kill(); [Console]::Error.WriteLine('Council: timeout'); exit 124 }
 [Console]::Out.Write($out.Result)

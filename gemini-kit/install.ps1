@@ -6,21 +6,21 @@ New-Item -ItemType Directory -Force -Path $bin, $share, $sk, (Split-Path $st) | 
 Copy-Item "$src/bin/*.ps1" $bin -Force
 Copy-Item "$src/share/review.schema.json" $share -Force
 Copy-Item "$src/skills/council/SKILL.md" $sk -Force
-Write-Host 'Scripts, esquema y skill instalados.'
+Write-Host 'Scripts, schema and skills installed.'
 if (-not (Test-Path $st)) { '{}' | Set-Content $st -Encoding UTF8 }
 $raw = Get-Content $st -Raw
-if ($raw -match 'council-auto') { Write-Host 'Hook Stop ya registrado.' }
+if ($raw -match 'council-auto') { Write-Host 'Stop hook already registered.' }
 else {
   Copy-Item $st "$st.bak" -Force
   $cfg = $raw | ConvertFrom-Json
   $cmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\bin\council-auto.ps1"'
-  $entry = [pscustomobject]@{ hooks = @([pscustomobject]@{ type = 'command'; command = $cmd; timeout = 300; statusMessage = 'Council: revisión con Gemini...' }) }
+  $entry = [pscustomobject]@{ hooks = @([pscustomobject]@{ type = 'command'; command = $cmd; timeout = 300; statusMessage = 'Council: Gemini review...' }) }
   if (-not $cfg.PSObject.Properties['hooks']) { $cfg | Add-Member hooks ([pscustomobject]@{}) }
   $old = if ($cfg.hooks.PSObject.Properties['Stop']) { @($cfg.hooks.Stop) } else { @() }
   $cfg.hooks | Add-Member -Force Stop (@($old) + $entry)
   $json = $cfg | ConvertTo-Json -Depth 20
   [System.IO.File]::WriteAllText($st, $json, (New-Object System.Text.UTF8Encoding($false)))
-  Write-Host "Hook Stop añadido a $st (copia: $st.bak)."
+  Write-Host "Stop hook added to $st (backup: $st.bak)."
 }
-if (-not (Get-Command agy -ErrorAction SilentlyContinue)) { Write-Host 'Falta agy (Antigravity CLI): al usar council, Claude te preguntará si instalarlo.' }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host 'Falta git.' }
+if (-not (Get-Command agy -ErrorAction SilentlyContinue)) { Write-Host 'agy (Antigravity CLI) missing: Claude will ask whether to install it when you use council.' }
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host 'git missing.' }

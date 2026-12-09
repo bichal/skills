@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# gemini-run: delega una tarea a Gemini (agy) en el directorio actual.
-# Uso: gemini-run [-m plan|edit] [-e low|medium|high] [-d dir] "tarea"
-#   -m plan  (def.) solo lectura: analiza/explica/propone, no modifica nada
-#   -m edit  permite editar archivos (accept-edits); los comandos de shell siguen denegados
+# gemini-run: delegates a task to Gemini (agy) in the current directory.
+# Usage: gemini-run [-m plan|edit] [-e low|medium|high] [-d dir] "task"
+#   -m plan  (def.) read-only: analyze/explain/propose, modifies nothing
+#   -m edit  allows file edits (accept-edits); shell commands stay denied
 set -uo pipefail
 MODE=plan; EFF=medium; DIR=""
 [ "${1:-}" = "--check" ] && CHECK=1 || CHECK=0
@@ -11,13 +11,13 @@ while getopts "m:e:d:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d
 shift $((OPTIND-1)); TASK="${*:-}"
 [ "$CHECK" = 1 ] && { command -v agy >/dev/null && echo "os=$(uname -s) missing=none" || { echo "os=$(uname -s) missing=agy"; exit 1; }; exit 0; }
 command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
-[ -z "$TASK" ] && { echo "Falta la tarea" >&2; exit 2; }
-case "$EFF" in low|medium|high) ;; *) echo "Esfuerzo inválido (low|medium|high; nunca xhigh/max)" >&2; exit 2;; esac
-case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Modo inválido (plan|edit)" >&2; exit 2;; esac
+[ -z "$TASK" ] && { echo "Missing task" >&2; exit 2; }
+case "$EFF" in low|medium|high) ;; *) echo "Invalid effort (low|medium|high; never xhigh/max)" >&2; exit 2;; esac
+case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Invalid mode (plan|edit)" >&2; exit 2;; esac
 [ -n "$DIR" ] && { cd "$DIR" || exit 2; }
 case "$EFF" in low) FAM=hydrogen;; medium) FAM=carbon;; high) FAM=neon;; esac
 source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 pick_model "$EFF" "$FAM" || exit 0
-echo "Gemini: modelo=$MODEL modo=$AMODE (cuota5h=${Q5}%, semana=${QW}%)" >&2
+echo "Gemini: model=$MODEL mode=$AMODE (quota5h=${Q5}%, weekly=${QW}%)" >&2
 [ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0
 agy -p "$TASK" --model "$MODEL" --mode "$AMODE" --output-format json --print-timeout "${COUNCIL_TIMEOUT:-600}s" </dev/null
