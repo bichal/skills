@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# council-review: pide a Gemini (agy, modo plan = solo lectura) que revise un diff.
+# Uso: council-review [-c "contexto de lo que se quería hacer"] [-- args de git diff]
+#   Sin args de git usa: git diff HEAD   (cambios staged + unstaged)
+set -uo pipefail
+# Comprueba dependencias. --check solo informa (os y lo que falta) sin ejecutar nada.
+missing=(); for c in agy git; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
+if [ "${1:-}" = "--check" ]; then
+  echo "os=$(uname -s) missing=${missing[*]:-none}"; [ ${#missing[@]} -eq 0 ]; exit $?
+fi
+if [ ${#missing[@]} -gt 0 ]; then echo "COUNCIL_MISSING: ${missing[*]}" >&2; exit 3; fi
+CTX=""
+while getopts "c:" o; do case $o in c) CTX="$OPTARG";; *) exit 2;; esac; done
+shift $((OPTIND-1)); [ "${1:-}" = "--" ] && shift
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "No es un repo git" >&2; exit 2; }
+if [ $# -gt 0 ]; then DIFF=$(git diff "$@"); else DIFF=$(git diff HEAD); fi
+[ -z "$DIFF" ] && { echo "Sin cambios que revisar" >&2; exit 0; }
+MAX=90000  # un argumento de línea de comandos admite ~128 KB
+if [ ${#DIFF} -gt $MAX ]; then
+  DIFF="${DIFF:0:$MAX}
+[... diff truncado; revisa el resto con git diff ...]"
+fi
+
+# ---- Selección de modelo/esfuerzo: solo bolsa Gemini (revisor independiente de Claude), nunca xhigh/max ----
+STATE="$HOME/.cache/council"; mkdir -p "$STATE"
+LINES=$(printf '%s\n' "$DIFF" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | wc -l)
+SENS=0; printf '%s' "$DIFF" | grep -Eiq 'eval\(|exec\(|os\.system|subprocess|shell=True|passw|secret|token|crypto|auth|sql|chmod|sudo|rm -rf|curl .*\|' && SENS=1
+EFF=low; FAM=hydrogen                                   # familias ordenadas por tamaño (inferido del nombre; ajustable con COUNCIL_FAMILY)
+if [ "$LINES" -ge 600 ] || [ "$SENS" = 1 ]; then EFF=high; FAM=neon
+elif [ "$LINES" -ge 120 ]; then EFF=medium; FAM=carbon; fi
+[ -n "${COUNCIL_FAMILY:-}" ] && FAM="$COUNCIL_FAMILY"
+# Cuota Gemini (5 h y semanal): si queda poca, bajar coste u omitir.
+USAGE=$(agy usage 2>/dev/null </dev/null)
+q(){ awk -F'\t' -v k="$1" '$1=="Gemini Models" && index($2,k){gsub(/%/,"",$3);print $3+0;exit}' <<<"$USAGE"; }
+Q5=$(q "Five Hour"); QW=$(q "Weekly"); Q5=${Q5:-100}; QW=${QW:-100}
+if [ "$Q5" -lt "${COUNCIL_MIN_QUOTA:-10}" ] || [ "$QW" -lt 5 ]; then
+  echo "Council omitido: cuota Gemini baja (5h=${Q5}%, semana=${QW}%)" >&2; exit 0; fi
+if [ "$Q5" -lt 30 ] || [ "$QW" -lt 15 ]; then EFF=low; FAM=hydrogen; fi
+# Modelos disponibles (cache 6 h). Excluye orquestadores, Claude/GPT y variantes xhigh/max.
+MF="$STATE/models.txt"
+if [ ! -s "$MF" ] || [ -n "$(find "$MF" -mmin +360 2>/dev/null)" ]; then agy models 2>/dev/null </dev/null | cut -f1 | grep -E '^gemini-' > "$MF.tmp" && mv "$MF.tmp" "$MF"; fi
+OK=$(grep -E '^gemini-[0-9]+(\.[0-9]+)?-[a-z0-9]+-(low|medium|high)$' "$MF" 2>/dev/null)
+MODEL="${COUNCIL_MODEL:-}"
+if [ -z "$MODEL" ]; then
+  for e in $EFF medium low; do                          # familia elegida, esfuerzo igual o menor
+    c=$(grep -E -- "-${FAM}-${e}$" <<<"$OK" | sort -V | tail -1); [ -n "$c" ] && { MODEL=$c; break; }
+  done
+  # Si la familia no existe, usa el modelo Gemini más nuevo disponible (así se aprovechan modelos extra que aparezcan).
+  [ -z "$MODEL" ] && MODEL=$(grep -E -- "-${EFF}$" <<<"$OK" | sort -V | tail -1)
+fi
+case "$MODEL" in ""|*xhigh|*max|claude-*|gpt-*) echo "Council: sin modelo Gemini adecuado" >&2; exit 0;; esac
+echo "Council: modelo=$MODEL (líneas=$LINES, sensible=$SENS, cuota5h=${Q5}%, semana=${QW}%)" >&2
+[ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0
+PROMPT="Eres revisor de código. No uses herramientas ni ejecutes comandos: todo lo necesario está en el diff de abajo. No modifiques nada. Revisa el diff buscando bugs de correctitud, casos límite, seguridad, regresiones y problemas de mantenimiento. Ignora estilo menor. Si no hay problemas reales, verdict=ok y findings vacío. Responde en español.
+Contexto de la tarea: ${CTX:-no indicado}
+
+DIFF:
+$DIFF"
+agy -p "$PROMPT" --model "$MODEL" --mode plan --output-format json --print-timeout "${COUNCIL_TIMEOUT:-300}s" \
+  --json-schema "$HOME/.local/share/council/review.schema.json" </dev/null
