@@ -21,3 +21,10 @@ Los dos son idempotentes y hacen copia de `~/.claude/settings.json`. Para actual
 - Cada revisión envía el diff a Google. No lo uses con datos sensibles.
 - Usar `agy` desde un agente de terceros es zona gris en los términos de Antigravity: revisa la Sección 6.
 - Probado en Linux. Las versiones `.ps1` (Windows nativo) no se han probado en Windows real.
+
+## En la nube (sin `agy` preinstalado)
+Comprobado en una sesión en la nube: `agy` se instala con el comando oficial (la skill pregunta antes) y el login funciona por **URL + código de un solo uso**: abres la URL con tu cuenta de Google y pegas el código; el agente nunca ve tus credenciales. Luego `agy -p` (lo que usan `/gemini` y `/council`) funciona con tu cuota normal.
+- El token queda guardado en el contenedor mientras dure la sesión; en entornos efímeros habrá que repetir el login. Para revocarlo: cuenta de Google → Seguridad → Acceso de terceros → Antigravity.
+- `agy --remote-agent` no admite `-p` y puede no estar activado en tu cuenta (`cloud conversations are not enabled`); no hace falta para este plugin.
+- Al iniciar sesión, revisa la casilla de compartir interacciones para mejorar Antigravity (viene marcada por defecto).
+- Los npm/pip llamados `agy` **no** son este CLI.
