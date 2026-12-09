@@ -24,3 +24,38 @@ pick_model() {
   case "$MODEL" in ""|*xhigh|*max|claude-*|gpt-*) echo "Sin modelo Gemini adecuado" >&2; return 11;; esac
   return 0
 }
+
+# ---- Respaldo por API (sin agy): requiere GEMINI_API_KEY, curl y jq. Solo texto, no edita archivos. ----
+use_api() { ! command -v agy >/dev/null 2>&1 && [ -n "${GEMINI_API_KEY:-}" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; }
+API_BASE="${GEMINI_API_BASE:-https://generativelanguage.googleapis.com/v1beta}"
+# pick_api_model EFF → define MODEL (flash-lite si low, flash si no; nunca pro salvo COUNCIL_MODEL). 10 si falla el listado.
+pick_api_model() {
+  local EFF="$1" list pat
+  [ -n "${COUNCIL_MODEL:-}" ] && { MODEL="$COUNCIL_MODEL"; return 0; }
+  list=$(curl -fsS --max-time 30 -H "x-goog-api-key: $GEMINI_API_KEY" "$API_BASE/models?pageSize=200" 2>/dev/null \
+    | jq -r '.models[]? | select(.supportedGenerationMethods|index("generateContent")) | .name | sub("^models/";"")')
+  [ -z "$list" ] && { echo "API Gemini: no se pudo listar modelos (¿clave válida?)" >&2; return 10; }
+  [ "$EFF" = low ] && pat='^gemini-[0-9.]+-flash-lite$' || pat='^gemini-[0-9.]+-flash$'
+  MODEL=$(grep -E "$pat" <<<"$list" | sort -V | tail -1)
+  [ -z "$MODEL" ] && MODEL=$(grep -E '^gemini-[0-9.]+-flash(-lite)?$' <<<"$list" | sort -V | tail -1)
+  [ -z "$MODEL" ] && { echo "API Gemini: sin modelo flash disponible" >&2; return 11; }
+  return 0
+}
+# api_generate PROMPT [SCHEMA_FILE] → imprime JSON estilo agy: {status,response,structured_output?,api_mode}
+api_generate() {
+  local prompt="$1" schema="${2:-}" body resp code text
+  [ -n "$schema" ] && prompt="$prompt
+
+Responde SOLO con un objeto JSON que cumpla este esquema:
+$(cat "$schema")"
+  body=$(jq -n --arg p "$prompt" --argjson j "$([ -n "$schema" ] && echo true || echo false)" \
+    '{contents:[{parts:[{text:$p}]}]} + (if $j then {generationConfig:{responseMimeType:"application/json"}} else {} end)')
+  resp=$(curl -sS --max-time "${COUNCIL_TIMEOUT:-300}" -w '\n%{http_code}' -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -H 'Content-Type: application/json' -d "$body" "$API_BASE/models/$MODEL:generateContent" 2>&1)
+  code=${resp##*$'\n'}; resp=${resp%$'\n'*}
+  if [ "$code" = 429 ]; then echo "Omitido: cuota de la API de Gemini agotada (429)" >&2; return 10; fi
+  if [ "$code" != 200 ]; then echo "API Gemini: HTTP $code $(jq -r '.error.message // empty' <<<"$resp" 2>/dev/null)" >&2; return 11; fi
+  text=$(jq -r '[.candidates[0].content.parts[]?.text] | join("")' <<<"$resp")
+  [ -z "$text" ] && { echo "API Gemini: respuesta vacía" >&2; return 11; }
+  jq -n --arg t "$text" '{status:"SUCCESS",api_mode:true,response:$t,structured_output:($t|try fromjson catch null)}'
+}

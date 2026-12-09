@@ -7,15 +7,20 @@ set -uo pipefail
 MODE=plan; EFF=medium; DIR=""
 while getopts "m:e:d:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d) DIR="$OPTARG";; *) exit 2;; esac; done
 shift $((OPTIND-1)); TASK="${*:-}"
-[ "${1:-}" = "--check" ] && { command -v agy >/dev/null && echo "os=$(uname -s) missing=none" || { echo "os=$(uname -s) missing=agy"; exit 1; }; exit 0; }
-command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
+BACKEND=agy; use_api && BACKEND=api
+[ "${1:-}" = "--check" ] && { if [ "$BACKEND" = api ] || command -v agy >/dev/null; then echo "os=$(uname -s) backend=$BACKEND missing=none"; else echo "os=$(uname -s) backend=none missing=agy"; exit 1; fi; exit 0; }
+[ "$BACKEND" = api ] || command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
 [ -z "$TASK" ] && { echo "Falta la tarea" >&2; exit 2; }
 case "$EFF" in low|medium|high) ;; *) echo "Esfuerzo inválido (low|medium|high; nunca xhigh/max)" >&2; exit 2;; esac
 case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Modo inválido (plan|edit)" >&2; exit 2;; esac
 [ -n "$DIR" ] && { cd "$DIR" || exit 2; }
 case "$EFF" in low) FAM=hydrogen;; medium) FAM=carbon;; high) FAM=neon;; esac
-source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
-pick_model "$EFF" "$FAM" || exit 0
+if [ "$BACKEND" = api ]; then
+  pick_api_model "$EFF" || exit 0; Q5=api; QW=api
+  [ "$MODE" = edit ] && echo "Aviso: modo API, no se editan archivos; se devuelve una propuesta que debe aplicar Claude" >&2
+else pick_model "$EFF" "$FAM" || exit 0; fi
 echo "Gemini: modelo=$MODEL modo=$AMODE (cuota5h=${Q5}%, semana=${QW}%)" >&2
 [ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0
+if [ "$BACKEND" = api ]; then api_generate "$TASK"; rc=$?; [ $rc -ge 10 ] && exit 0; exit $rc; fi
 agy -p "$TASK" --model "$MODEL" --mode "$AMODE" --output-format json --print-timeout "${COUNCIL_TIMEOUT:-600}s" </dev/null

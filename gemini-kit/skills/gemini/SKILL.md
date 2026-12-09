@@ -8,7 +8,7 @@ description: Delega una tarea a Gemini (Antigravity CLI) en vez de hacerla Claud
 El texto tras `/gemini` es la tarea. Claude no la ejecuta: la pasa a Gemini, comprueba el resultado y lo resume.
 
 ## Pasos
-1. **Dependencias:** `bash "${CLAUDE_PLUGIN_ROOT}/bin/gemini-run" --check`. Si `missing=agy`, sigue el Paso 0 de la skill `council` (preguntar con AskUserQuestion; no instalar sin un sí explícito).
+1. **Dependencias:** (si `--check` indica `backend=api`, se usa la API de Gemini con `GEMINI_API_KEY`: solo texto, **no edita archivos**; con `-m edit` Gemini devuelve una propuesta y la aplicas tú. No hace falta instalar `agy`.) `bash "${CLAUDE_PLUGIN_ROOT}/bin/gemini-run" --check`. Si `missing=agy` (ni `agy` ni clave de API), sigue el Paso 0 de la skill `council` (preguntar con AskUserQuestion; no instalar sin un sí explícito).
 2. **Elige modo y esfuerzo:**
    - Modo `plan` (solo lectura): explicar, investigar, revisar, proponer. Es el valor por defecto.
    - Modo `edit`: solo si la tarea pide modificar archivos ("arregla", "implementa", "refactoriza"). Gemini podrá editar archivos pero **no ejecutar comandos**.
