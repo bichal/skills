@@ -1,11 +1,11 @@
-# council
+# gemini-kit
 
-Claude programa, Gemini (Antigravity CLI `agy`) revisa. Skill `/council` + hook `Stop` automático
+Dos skills sobre Antigravity CLI (`agy`): **`/gemini <tarea>`** delega la tarea a Gemini (modo solo lectura o edición, sin ejecutar comandos); **`/council`** hace que Gemini revise el código de Claude. Skill `/council` + hook `Stop` automático
 cuando el diff supera 40 líneas. Elige modelo y esfuerzo según tamaño/riesgo, nunca `xhigh`/`max`,
 solo la bolsa Gemini y respetando la cuota (`agy usage`).
 
 ## Instalar
-**Recomendado (plugin):** `/plugin marketplace add bichal/skills` y `/plugin install council@bichal-skills`. El hook va incluido; no lo registres también en `settings.json` o se ejecutaría dos veces.
+**Recomendado (plugin):** `/plugin marketplace add bichal/skills` y `/plugin install gemini-kit@bichal-skills`. El hook va incluido; no lo registres también en `settings.json` o se ejecutaría dos veces.
 
 **Manual (sin plugin):**
 - Linux / macOS / Git Bash / WSL: `bash install.sh` (con `bash` porque la subida web de GitHub no conserva el bit ejecutable) (necesita `git`, `jq`; `agy` se instala si aceptas cuando Claude pregunte)

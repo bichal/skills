@@ -3,9 +3,9 @@
   "owner": { "name": "bichal" },
   "plugins": [
     {
-      "name": "council",
-      "source": "./council",
-      "description": "Claude programa, Gemini revisa (skill /council + hook automático)."
+      "name": "gemini-kit",
+      "source": "./gemini-kit",
+      "description": "/gemini delega tareas a Gemini; /council hace que Gemini revise el código de Claude."
     }
   ]
 }

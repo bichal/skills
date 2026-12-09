@@ -11,7 +11,7 @@ Hay dos variantes con el mismo comportamiento (misma skill, mismo esquema `revie
 - **Bash (Linux, macOS, Git Bash, WSL):** `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review"` y `council-auto` (necesitan `agy`, `git` y, el hook, `jq`).
 Elige la nativa si el sistema es Windows y el hook/Bash tool no corre en Git Bash ni WSL; si hay Git Bash o WSL y el usuario lo prefiere, la de bash. En caso de duda, pregunta con AskUserQuestion.
 
-**Instalado como plugin** (`/plugin install council@bichal-skills`): el hook `Stop` y los scripts ya vienen incluidos en `${CLAUDE_PLUGIN_ROOT}`; no hay que registrar nada. Si `${CLAUDE_PLUGIN_ROOT}` aparece vacío, usa la instalación manual (`council/install.sh`). El hook del plugin usa bash (en Windows, Git Bash, que Claude Code ya requiere).
+**Instalado como plugin** (`/plugin install gemini-kit@bichal-skills`): el hook `Stop` y los scripts ya vienen incluidos en `${CLAUDE_PLUGIN_ROOT}`; no hay que registrar nada. Si `${CLAUDE_PLUGIN_ROOT}` aparece vacío, usa la instalación manual (`council/install.sh`). El hook del plugin usa bash (en Windows, Git Bash, que Claude Code ya requiere).
 
 Instalación manual: hook `Stop` en `~/.claude/settings.json` (fusiona con lo existente, no pises otros hooks):
 - Bash: `{"type":"command","command":"council-auto","timeout":300}`

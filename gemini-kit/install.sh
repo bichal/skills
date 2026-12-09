@@ -3,11 +3,12 @@
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"; SHARE="$HOME/.local/share/council"; SK="$HOME/.claude/skills/council"; ST="$HOME/.claude/settings.json"
-mkdir -p "$BIN" "$SHARE" "$SK" "$HOME/.claude"
-install -m 755 "$SRC"/bin/council-review "$SRC"/bin/council-auto "$BIN"/
+mkdir -p "$BIN" "$SHARE" "$SK" "$HOME/.claude/skills/gemini"
+install -m 755 "$SRC"/bin/council-review "$SRC"/bin/council-auto "$SRC"/bin/gemini-run "$SRC"/bin/lib-model.sh "$BIN"/
 cp "$SRC"/bin/*.ps1 "$BIN"/
 cp "$SRC"/share/review.schema.json "$SHARE"/
 cp "$SRC"/skills/council/SKILL.md "$SK"/
+cp "$SRC"/skills/gemini/SKILL.md "$HOME/.claude/skills/gemini"/
 echo "Scripts, esquema y skill instalados."
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "AVISO: añade $BIN a tu PATH." ;; esac
 [ -f "$ST" ] || echo '{}' > "$ST"
