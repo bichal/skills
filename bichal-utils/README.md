@@ -12,13 +12,13 @@ Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota
 
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
-- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the three skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
 - **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (council only; untested on real Windows).
 
-Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `logout [--purge]`):
+Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `logout [--purge] [--force]`):
 - **Install:** in cloud sessions `agy` is installed without asking (also by the hook); on your own machine Claude asks first.
 - **Sign-in:** `agy-auth login` drives `agy` in a detached `tmux` session and prints the Google link; you open it, accept, and paste the code back in the chat. No terminal needed. Without `tmux`, run `agy` yourself.
-- **Logout:** `/gemini-logout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and deletes `~/.gemini/antigravity-cli/antigravity-oauth-token`; `--purge` also clears history, logs and caches.
+- **Logout:** `/gemini-logout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and deletes `~/.gemini/antigravity-cli/antigravity-oauth-token`; if revoking fails the token is kept so it can be retried (`--force` deletes it anyway). `--purge` also clears history, logs and caches. It never touches other running `agy` processes.
 
 The sign-in grants a long-lived refresh token (valid until revoked or unused for ~6 months). In an ephemeral cloud session the file disappears with the container, but the grant stays in your Google account until revoked: run `/gemini-logout` when you're done.
 

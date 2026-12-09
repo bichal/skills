@@ -10,7 +10,8 @@ description: Sign out of the Antigravity CLI (agy) used by /gemini and /council 
    - revokes the refresh token at Google (`https://oauth2.googleapis.com/revoke`), so the grant is dead, not just forgotten locally;
    - deletes `~/.gemini/antigravity-cli/antigravity-oauth-token` and `~/.config/antigravity/credential-user-scope`;
    - with `--purge`: also conversations, logs, crash dumps and the `agy`/council caches. The `agy` binary stays installed.
-3. Read the output `signed_in=no revoked=<yes|no>`:
+3. Read the output `signed_in=no revoked=<yes|none>`:
    - `revoked=yes`: done.
-   - `revoked=no`: there was no token to revoke (already signed out) or the request failed. Tell the user they can remove access by hand: Google account → Security → Third-party access → Antigravity.
+   - `revoked=none`: there was no token (already signed out).
+   - Exit 1 with "revoke failed": the token file was kept. Retry later; if it keeps failing, ask the user, then run with `--force` to delete it anyway and tell them to remove access by hand: Google account → Security → Third-party access → Antigravity.
 4. Report what was removed. To use `/gemini` or `/council` again, a new sign-in is needed.
