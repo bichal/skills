@@ -5,21 +5,22 @@ description: Ask Gemini (Antigravity CLI) for an independent review of code Clau
 
 # Council: Claude codes, Gemini reviews
 
-## Step 0: dependencies
-Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/council-review" --check` → `os=<os> missing=<list|none>`.
+## Step 0: dependencies and sign-in
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/council-review" --check` → `os=<os> missing=<list|none> signed_in=<yes|no>`.
 (Windows without Git Bash/WSL: use `council-review.ps1 -Check` from the manual install, `install.ps1`.)
-If `missing=none`, go to Step 1. Otherwise (`agy` or `git` missing):
-1. Do NOT install anything yet. Ask with **AskUserQuestion**: "Council needs <missing>. Install it?" (Yes, install / No, not now).
-2. **No** → `mkdir -p ~/.cache/council && touch ~/.cache/council/declined` (the hook stops nagging), continue without council.
-3. **Yes** → show the exact command and its source, wait for explicit confirmation, then run the official Antigravity CLI installer (verify it is still current at https://antigravity.google/docs/cli/install):
-   - Linux/macOS: `curl -fsSL https://antigravity.google/cli/install.sh | bash`
-   - Windows PowerShell: `irm https://antigravity.google/cli/install.ps1 | iex`
-   - Windows CMD: `curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd`
-   Only this official CLI (it verifies the binary's SHA512). The npm/pip packages named `agy` are NOT this CLI. Install `git` via the system package manager, also after asking.
-4. Then `rm -f ~/.cache/council/declined` and check `agy --version`.
-5. **Login is done by the user** (local or cloud): they run `agy`, open the Google URL it prints with their account and paste the one-time code. Never enter credentials. Confirm with `agy usage` (shows quota). In ephemeral cloud sessions the token lasts only for the session: repeat install + login each new session. Revoke: Google account → Security → Third-party access → Antigravity, or `/logout` in `agy`.
-   - Tell the user to review the "share interactions to improve Antigravity" checkbox (checked by default); don't decide it, and don't accept folder trust for them.
-   - Don't use `agy --remote-agent` or `agy remote-control` (no `-p` support / may be disabled / needs systemd). Only `agy -p` is needed.
+If `missing=none signed_in=yes`, go to Step 1.
+
+**Install `agy`** (if missing):
+- **Cloud session** (`CLAUDE_CODE_REMOTE=true`): the container is thrown away at the end, so install without asking: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-auth" install`.
+- **User's own machine:** ask first with **AskUserQuestion** ("Council needs agy. Install it?"). **No** → `mkdir -p ~/.cache/council && touch ~/.cache/council/declined` (the hook stops nagging) and continue without council. **Yes** → run the same `agy-auth install` (official installer, verifies SHA512; source: https://antigravity.google/docs/cli/install). Then `rm -f ~/.cache/council/declined`.
+- Windows PowerShell: `irm https://antigravity.google/cli/install.ps1 | iex`. The npm/pip packages named `agy` are NOT this CLI. Install `git` via the system package manager, after asking.
+
+**Sign in** (if `signed_in=no`). The user signs in; never enter credentials yourself:
+1. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-auth" login` → prints `LOGIN_URL=<url>` (it drives `agy` in a detached tmux session; with `NO_TMUX`, the user runs `agy` in their own terminal instead).
+2. Give the user the full URL as a clickable link and ask them to open it with their Google account, accept, and paste back the code the page shows. Mention the "share interactions to improve Antigravity" setting so they can review it; don't decide it for them.
+3. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-auth" code '<code>'` → `signed_in=yes`. A wrong or expired code: run `login` again for a new link.
+4. The sign-in grants a long-lived Google refresh token. In ephemeral cloud sessions it is lost with the container but the grant stays in the Google account until revoked; suggest `/gemini-logout` when they're done.
+- Don't use `agy --remote-agent` or `agy remote-control`. Only `agy -p` is needed.
 
 ## Step 1: review
 1. Finish the changes first.

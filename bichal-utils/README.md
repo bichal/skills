@@ -1,11 +1,12 @@
 # bichal-utils
 
-Personal utilities in one plugin: two Gemini skills and the `Explore` search agent.
+Personal utilities in one plugin: three Gemini skills and the `Explore` search agent.
 
 ## Gemini skills
-Two skills on top of the Antigravity CLI (`agy`):
+Three skills on top of the Antigravity CLI (`agy`):
 - **`/gemini <task>`**: delegates the task to Gemini (read-only or edit mode, never runs commands).
 - **`/council`**: Gemini reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
+- **`/gemini-logout`**: revokes the Google token, deletes the local credentials and, optionally, history, logs and caches.
 
 Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
@@ -14,7 +15,12 @@ Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota
 - **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit).
 - **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (council only; untested on real Windows).
 
-If `agy` is missing, Claude asks before installing it. Login is done by you via URL + one-time code.
+Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `logout [--purge]`):
+- **Install:** in cloud sessions `agy` is installed without asking (also by the hook); on your own machine Claude asks first.
+- **Sign-in:** `agy-auth login` drives `agy` in a detached `tmux` session and prints the Google link; you open it, accept, and paste the code back in the chat. No terminal needed. Without `tmux`, run `agy` yourself.
+- **Logout:** `/gemini-logout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and deletes `~/.gemini/antigravity-cli/antigravity-oauth-token`; `--purge` also clears history, logs and caches.
+
+The sign-in grants a long-lived refresh token (valid until revoked or unused for ~6 months). In an ephemeral cloud session the file disappears with the container, but the grant stays in your Google account until revoked: run `/gemini-logout` when you're done.
 
 ### Settings (env vars)
 `COUNCIL_OFF=1`, `COUNCIL_MIN_LINES`, `COUNCIL_MAX_ROUNDS`, `COUNCIL_TIMEOUT`, `COUNCIL_MODEL`, `COUNCIL_FAMILY`, `COUNCIL_MIN_QUOTA`, `COUNCIL_DRYRUN=1`. Exclude a repo: empty `.nocouncil` file in its root.
@@ -22,7 +28,7 @@ If `agy` is missing, Claude asks before installing it. Login is done by you via 
 ### Notes
 - Each review sends the diff to Google: don't use it with sensitive data.
 - Wrapping `agy` in a third-party agent is a gray area in Antigravity's terms: check section 6.
-- Cloud: `agy` installs with the official command and logs in by URL + code; the token lasts only for the session in ephemeral environments (revoke: Google account → Security → Third-party access → Antigravity). `agy --remote-agent` has no `-p` support and may be disabled; not needed here. The npm/pip packages named `agy` are **not** this CLI.
+- Cloud: tested in a real cloud session (install, sign-in by link + code, logout with revoke). Manual revoke: Google account → Security → Third-party access → Antigravity. `agy --remote-agent` has no `-p` support and may be disabled; not needed here. The npm/pip packages named `agy` are **not** this CLI.
 - The hook/review covers tracked changes plus new untracked text files (not binaries, not files > 200 KB; `.gitignore` respected); it also works in a repo with no commits.
 - Tested on Linux only.
 

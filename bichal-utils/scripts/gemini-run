@@ -4,12 +4,15 @@
 #   -m plan  (def.) read-only: analyze/explain/propose, modifies nothing
 #   -m edit  allows file edits (accept-edits); shell commands stay denied
 set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH"   # where the agy installer puts the binary
 MODE=plan; EFF=medium; DIR=""
 [ "${1:-}" = "--check" ] && CHECK=1 || CHECK=0
 [ "$CHECK" = 1 ] && shift
 while getopts "m:e:d:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d) DIR="$OPTARG";; *) exit 2;; esac; done
 shift $((OPTIND-1)); TASK="${*:-}"
-[ "$CHECK" = 1 ] && { command -v agy >/dev/null && echo "os=$(uname -s) missing=none" || { echo "os=$(uname -s) missing=agy"; exit 1; }; exit 0; }
+[ "$CHECK" = 1 ] && { command -v agy >/dev/null || { echo "os=$(uname -s) missing=agy signed_in=no"; exit 1; }
+  agy usage </dev/null >/dev/null 2>&1 || { echo "os=$(uname -s) missing=none signed_in=no"; exit 1; }
+  echo "os=$(uname -s) missing=none signed_in=yes"; exit 0; }
 command -v agy >/dev/null 2>&1 || { echo "COUNCIL_MISSING: agy" >&2; exit 3; }
 [ -z "$TASK" ] && { echo "Missing task" >&2; exit 2; }
 case "$EFF" in low|medium|high) ;; *) echo "Invalid effort (low|medium|high; never xhigh/max)" >&2; exit 2;; esac

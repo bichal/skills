@@ -1,0 +1,16 @@
+---
+name: gemini-logout
+description: Sign out of the Antigravity CLI (agy) used by /gemini and /council - revoke the Google token, delete local credentials and optionally clear history, logs and caches. Use when the user says "gemini logout", "sign out of gemini/agy", "revoke the token", "clean up gemini", or is done using Gemini in a cloud session.
+---
+
+# Gemini logout
+
+1. Ask with **AskUserQuestion** whether to also clear history, logs and caches (Sign out only / Sign out and clear everything).
+2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-auth" logout` (add `--purge` to clear everything). It:
+   - revokes the refresh token at Google (`https://oauth2.googleapis.com/revoke`), so the grant is dead, not just forgotten locally;
+   - deletes `~/.gemini/antigravity-cli/antigravity-oauth-token` and `~/.config/antigravity/credential-user-scope`;
+   - with `--purge`: also conversations, logs, crash dumps and the `agy`/council caches. The `agy` binary stays installed.
+3. Read the output `signed_in=no revoked=<yes|no>`:
+   - `revoked=yes`: done.
+   - `revoked=no`: there was no token to revoke (already signed out) or the request failed. Tell the user they can remove access by hand: Google account → Security → Third-party access → Antigravity.
+4. Report what was removed. To use `/gemini` or `/council` again, a new sign-in is needed.

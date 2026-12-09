@@ -3,11 +3,13 @@
 # Usage: council-review [-c "what the change is for"] [-- git diff args]
 #   Without git args: tracked changes vs HEAD plus new untracked text files
 set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH"   # where the agy installer puts the binary
 source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 # Dependency check. --check only reports (os and what is missing).
 missing=(); for c in agy git; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
 if [ "${1:-}" = "--check" ]; then
-  echo "os=$(uname -s) missing=${missing[*]:-none}"; [ ${#missing[@]} -eq 0 ]; exit $?
+  si=no; command -v agy >/dev/null && agy usage </dev/null >/dev/null 2>&1 && si=yes
+  echo "os=$(uname -s) missing=${missing[*]:-none} signed_in=$si"; [ ${#missing[@]} -eq 0 ] && [ $si = yes ]; exit $?
 fi
 if [ ${#missing[@]} -gt 0 ]; then echo "COUNCIL_MISSING: ${missing[*]}" >&2; exit 3; fi
 CTX=""

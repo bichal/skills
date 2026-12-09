@@ -8,7 +8,7 @@ description: Delegate a task to Gemini (Antigravity CLI) instead of doing it in 
 The text after `/gemini` is the task. Claude doesn't do it: it passes it to Gemini, checks the result and summarizes.
 
 ## Steps
-1. **Dependencies:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/gemini-run" --check`. If `missing=agy`, follow Step 0 of the `council` skill (ask first; the URL + code login is done by the user, also in the cloud, repeated per ephemeral session). If `agy usage` fails, the login is missing: ask for it.
+1. **Dependencies:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/gemini-run" --check` → `missing=<agy|none> signed_in=<yes|no>`. If anything is missing or signed out, follow Step 0 of the `council` skill: in cloud sessions install `agy` without asking; then hand the user the sign-in link and send back the code they paste (`agy-auth login` / `agy-auth code`). Then continue with the task.
 2. **Mode and effort:**
    - `plan` (read-only, default): explain, research, review, propose.
    - `edit`: only if the task asks to modify files ("fix", "implement", "refactor"). Gemini can edit files but **not run commands**.
