@@ -7,7 +7,7 @@
     {
       "name": "bichal-utils",
       "source": "./bichal-utils",
-      "description": "/agy, /agy-council, /agy-logout and /agy-switch (Antigravity CLI) plus the Explore search agent."
+      "description": "/agy (alias /gemini), /agy-council, /agy-logout and /agy-switch (Antigravity CLI) plus the Explore search agent."
     }
   ],
   "description": "Personal Claude Code plugins."

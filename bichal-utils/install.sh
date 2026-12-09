@@ -9,19 +9,19 @@ HOOK="bash \"$DEST/scripts/agy-council-auto\""
 
 mkdir -p "$DEST/scripts" "$DEST/share" "$CL/skills" "$CL/agents"
 # Remove names from before the agy rename (2.x).
-rm -rf "$CL/skills/council" "$CL/skills/gemini" "$CL/skills/gemini-logout"
+rm -rf "$CL/skills/council" "$CL/skills/gemini-logout"
 rm -f "$DEST/scripts/gemini-run" "$DEST/scripts/council-auto" "$DEST/scripts/council-review" "$DEST/scripts/lib-model.sh" \
   "$DEST/scripts/council-auto.ps1" "$DEST/scripts/council-review.ps1" "$DEST/share/review.schema.json"
 install -m 755 "$SRC"/scripts/agy-auth "$SRC"/scripts/agy-council-review "$SRC"/scripts/agy-council-auto \
   "$SRC"/scripts/agy-run "$SRC"/scripts/agy-lib.sh "$DEST/scripts/"
 cp "$SRC"/scripts/*.ps1 "$DEST/scripts/"
 cp "$SRC"/share/agy-review.schema.json "$DEST/share/"
-for s in agy agy-council agy-logout agy-switch; do
+for s in agy gemini agy-council agy-logout agy-switch; do
   mkdir -p "$CL/skills/$s"
   sed "s|\${CLAUDE_PLUGIN_ROOT}|$DEST|g" "$SRC/skills/$s/SKILL.md" > "$CL/skills/$s/SKILL.md"
 done
 cp "$SRC"/agents/Explore.md "$CL/agents/"
-echo "Installed to $DEST; skills agy, agy-council, agy-logout, agy-switch; agent Explore."
+echo "Installed to $DEST; skills agy, gemini (alias), agy-council, agy-logout, agy-switch; agent Explore."
 
 [ -f "$ST" ] || echo '{}' > "$ST"
 if command -v jq >/dev/null; then

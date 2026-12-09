@@ -3,19 +3,20 @@
 Personal utilities in one plugin: four `agy` skills and the `Explore` search agent.
 
 ## agy skills
-Four skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
+Five skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
 - **`/agy <task>`**: delegates the task to agy (read-only or edit mode, never runs commands).
+- **`/gemini <task>`**: alias of `/agy`.
 - **`/agy-council`**: agy reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
 - **`/agy-switch`**: changes the Google account: signs out (revoking the old token), clears the per-account caches and signs in again through Google's account chooser.
 - **`/agy-logout`**: revokes the Google token, deletes the local credentials and, optionally, history, logs and caches.
 
 Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
-**Alias:** mentioning "gemini" is the same as mentioning agy: "use gemini to…", "gemini logout" or "change gemini account" trigger the matching skill.
+**Alias:** mentioning "gemini" is the same as mentioning agy (`/gemini` is a real alias of `/agy`; the other skills match by wording only): "use gemini to…", "gemini logout" or "change gemini account" trigger the matching skill.
 
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
-- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the four skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the five skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
 - **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (agy-council only; untested on real Windows).
 
 Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `switch [--keep] [--force]`, `logout [--purge] [--force]`):
