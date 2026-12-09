@@ -4,12 +4,9 @@
 #   Sin args de git usa: git diff HEAD   (cambios staged + unstaged)
 set -uo pipefail
 # Comprueba dependencias. --check solo informa (os y lo que falta) sin ejecutar nada.
-source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 missing=(); for c in agy git; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
-if use_api; then missing=(); command -v git >/dev/null 2>&1 || missing+=(git); fi   # sin agy pero con API key: solo hace falta git
-MODE_BACKEND=agy; use_api && MODE_BACKEND=api
 if [ "${1:-}" = "--check" ]; then
-  echo "os=$(uname -s) backend=$MODE_BACKEND missing=${missing[*]:-none}"; [ ${#missing[@]} -eq 0 ]; exit $?
+  echo "os=$(uname -s) missing=${missing[*]:-none}"; [ ${#missing[@]} -eq 0 ]; exit $?
 fi
 if [ ${#missing[@]} -gt 0 ]; then echo "COUNCIL_MISSING: ${missing[*]}" >&2; exit 3; fi
 CTX=""
@@ -31,7 +28,8 @@ SENS=0; printf '%s' "$DIFF" | grep -Eiq 'eval\(|exec\(|os\.system|subprocess|she
 EFF=low; FAM=hydrogen
 if [ "$LINES" -ge 600 ] || [ "$SENS" = 1 ]; then EFF=high; FAM=neon
 elif [ "$LINES" -ge 120 ]; then EFF=medium; FAM=carbon; fi
-if [ "$MODE_BACKEND" = api ]; then pick_api_model "$EFF" || exit 0; Q5=api; QW=api; else pick_model "$EFF" "$FAM" || exit 0; fi
+source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
+pick_model "$EFF" "$FAM" || exit 0
 echo "Council: modelo=$MODEL (líneas=$LINES, sensible=$SENS, cuota5h=${Q5}%, semana=${QW}%)" >&2
 [ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0
 PROMPT="Eres revisor de código. No uses herramientas ni ejecutes comandos: todo lo necesario está en el diff de abajo. No modifiques nada. Revisa el diff buscando bugs de correctitud, casos límite, seguridad, regresiones y problemas de mantenimiento. Ignora estilo menor. Si no hay problemas reales, verdict=ok y findings vacío. Responde en español.
@@ -41,6 +39,5 @@ DIFF:
 $DIFF"
 SCHEMA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/share/review.schema.json"
 [ -f "$SCHEMA" ] || SCHEMA="$HOME/.local/share/council/review.schema.json"
-if [ "$MODE_BACKEND" = api ]; then api_generate "$PROMPT" "$SCHEMA"; rc=$?; [ $rc -ge 10 ] && exit 0; exit $rc; fi
 agy -p "$PROMPT" --model "$MODEL" --mode plan --output-format json --print-timeout "${COUNCIL_TIMEOUT:-300}s" \
   --json-schema "$SCHEMA" </dev/null

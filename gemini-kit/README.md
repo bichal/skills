@@ -21,6 +21,3 @@ Los dos son idempotentes y hacen copia de `~/.claude/settings.json`. Para actual
 - Cada revisión envía el diff a Google. No lo uses con datos sensibles.
 - Usar `agy` desde un agente de terceros es zona gris en los términos de Antigravity: revisa la Sección 6.
 - Probado en Linux. Las versiones `.ps1` (Windows nativo) no se han probado en Windows real.
-
-## Sin `agy` (p. ej. en la nube)
-Define `GEMINI_API_KEY` (clave de Google AI Studio) como secreto del entorno. Con `agy` ausente, `gemini-run` y `council-review` usan la API de Gemini por `curl` + `jq`: solo texto (no edita archivos), modelo flash/flash-lite, cuota propia (se omite ante 429). Con la clave gratuita, Google puede usar los datos enviados según sus condiciones. Probado solo contra un servidor simulado, no contra la API real.

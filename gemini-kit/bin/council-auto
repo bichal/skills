@@ -17,8 +17,6 @@ read -r _ INS DEL < <(git diff HEAD --numstat | awk '{i+=$1;d+=$2} END{print "x"
 LINES=$(( ${INS:-0} + ${DEL:-0} ))
 [ "$LINES" -lt "${COUNCIL_MIN_LINES:-40}" ] && exit 0
 missing=(); for c in agy jq; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
-# sin agy pero con GEMINI_API_KEY + curl + jq: se usa el respaldo por API
-if [ -n "${GEMINI_API_KEY:-}" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then missing=(); fi
 if [ ${#missing[@]} -gt 0 ]; then
   [ -e "$STATE/asked-$SID" ] && exit 0; touch "$STATE/asked-$SID"      # avisar una vez por sesión
   printf '{"decision":"block","reason":"Council no puede revisar este cambio: faltan %s. Antes de seguir, usa AskUserQuestion para preguntar al usuario si quiere instalarlo (si, no) y sigue los pasos de la skill council. No instales nada sin su si."}\n' "${missing[*]}"

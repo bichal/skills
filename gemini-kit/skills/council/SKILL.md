@@ -6,8 +6,6 @@ description: Pide a Gemini (Antigravity CLI) una revisión independiente del có
 # Council: Claude programa, Gemini revisa
 
 ## Paso 0: elegir variante y comprobar dependencias
-**Respaldo por API (p. ej. en la nube, sin `agy`):** si existe la variable `GEMINI_API_KEY` (clave de Google AI Studio, guardada como secreto del entorno, nunca en el repo ni en el chat), `council-review` usa la API de Gemini por `curl` + `jq` y `--check` muestra `backend=api missing=none`: en ese caso **no hay que instalar `agy` ni preguntar**. La cuota de la API es otra (se omite la revisión ante un 429) y el diff se envía a Google bajo las condiciones de la API gratuita.
-
 Hay dos variantes con el mismo comportamiento (misma skill, mismo esquema `review.schema.json`):
 - **Nativa de Windows (preferida allí):** `council-review.ps1` y `council-auto.ps1` en `~/.local/bin` (PowerShell 5.1+ o 7; no necesita Git Bash, `jq` ni `timeout`). Compruébala con `powershell -NoProfile -File "$HOME/.local/bin/council-review.ps1" -Check`.
 - **Bash (Linux, macOS, Git Bash, WSL):** `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review"` y `council-auto` (necesitan `agy`, `git` y, el hook, `jq`).
