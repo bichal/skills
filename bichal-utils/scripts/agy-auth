@@ -78,7 +78,12 @@ case "${1:-status}" in
     url=$(tmux capture-pane -p -t "$SESSION" | grep -o 'https://accounts\.google\.com/[^ ]*' | head -1)
     [ -n "$url" ] || { echo "no sign-in URL" >&2; exit 1; }
     # Force Google's account chooser so a browser already signed in to another account does not skip it.
-    case "$url" in *prompt=*) ;; *) url="$url&prompt=select_account" ;; esac
+    # agy already sends prompt=consent; Google accepts several space-separated values.
+    case "$url" in
+      *prompt=select_account*) ;;
+      *prompt=*) url=$(sed -E 's/prompt=([^&]*)/prompt=select_account%20\1/' <<<"$url") ;;
+      *) url="$url&prompt=select_account" ;;
+    esac
     echo "LOGIN_URL=$url" ;;
 
   code)
