@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
 $bin = Join-Path $HOME '.local/bin'; $share = Join-Path $HOME '.local/share/council'; $sk = Join-Path $HOME '.claude/skills/council'; $st = Join-Path $HOME '.claude/settings.json'
 New-Item -ItemType Directory -Force -Path $bin, $share, $sk, (Split-Path $st) | Out-Null
-Copy-Item "$src/bin/*.ps1" $bin -Force
+Copy-Item "$src/scripts/*.ps1" $bin -Force
 Copy-Item "$src/share/review.schema.json" $share -Force
 Copy-Item "$src/skills/council/SKILL.md" $sk -Force
 Write-Host 'Scripts, schema and skills installed.'

@@ -6,7 +6,7 @@ description: Ask Gemini (Antigravity CLI) for an independent review of code Clau
 # Council: Claude codes, Gemini reviews
 
 ## Step 0: dependencies
-Run `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review" --check` → `os=<os> missing=<list|none>`.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/council-review" --check` → `os=<os> missing=<list|none>`.
 (Windows without Git Bash/WSL: use `council-review.ps1 -Check` from the manual install, `install.ps1`.)
 If `missing=none`, go to Step 1. Otherwise (`agy` or `git` missing):
 1. Do NOT install anything yet. Ask with **AskUserQuestion**: "Council needs <missing>. Install it?" (Yes, install / No, not now).
@@ -23,7 +23,7 @@ If `missing=none`, go to Step 1. Otherwise (`agy` or `git` missing):
 
 ## Step 1: review
 1. Finish the changes first.
-2. From the repo root: `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review" -c "<goal of the change>"` (optional after `--`: git diff args, e.g. `-- main...HEAD`).
+2. From the repo root: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/council-review" -c "<goal of the change>"` (optional after `--`: git diff args, e.g. `-- main...HEAD`).
 3. Read `structured_output` (verdict, summary, findings); fall back to `response`.
 4. Triage: verify every finding against the code before accepting; Gemini can be wrong. Fix real ones, tell the user which you rejected and why.
 5. Max 2 rounds; if still disputed, summarize for the user to decide.

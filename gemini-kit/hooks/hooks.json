@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/bin/council-auto\"",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/council-auto\"",
             "timeout": 300,
             "statusMessage": "Council: Gemini review..."
           }

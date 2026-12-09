@@ -4,8 +4,8 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"; SHARE="$HOME/.local/share/council"; SK="$HOME/.claude/skills/council"; ST="$HOME/.claude/settings.json"
 mkdir -p "$BIN" "$SHARE" "$SK" "$HOME/.claude/skills/gemini"
-install -m 755 "$SRC"/bin/council-review "$SRC"/bin/council-auto "$SRC"/bin/gemini-run "$SRC"/bin/lib-model.sh "$BIN"/
-cp "$SRC"/bin/*.ps1 "$BIN"/
+install -m 755 "$SRC"/scripts/council-review "$SRC"/scripts/council-auto "$SRC"/scripts/gemini-run "$SRC"/scripts/lib-model.sh "$BIN"/
+cp "$SRC"/scripts/*.ps1 "$BIN"/
 cp "$SRC"/share/review.schema.json "$SHARE"/
 cp "$SRC"/skills/council/SKILL.md "$SK"/
 cp "$SRC"/skills/gemini/SKILL.md "$HOME/.claude/skills/gemini"/
