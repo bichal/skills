@@ -4,7 +4,9 @@ pick_model() {
   local EFF="$1" FAM="$2" STATE="$HOME/.cache/council" USAGE MF OK c e
   mkdir -p "$STATE"
   [ -n "${COUNCIL_FAMILY:-}" ] && FAM="$COUNCIL_FAMILY"
-  USAGE=$(agy usage 2>/dev/null </dev/null)
+  local UF="$STATE/usage.txt"
+  if [ ! -s "$UF" ] || [ -n "$(find "$UF" -mmin +2 2>/dev/null)" ]; then agy usage 2>/dev/null </dev/null > "$UF.tmp" && [ -s "$UF.tmp" ] && mv "$UF.tmp" "$UF"; fi
+  USAGE=$(cat "$UF" 2>/dev/null)
   _q(){ awk -F'\t' -v k="$1" '$1=="Gemini Models" && index($2,k){gsub(/%/,"",$3);print $3+0;exit}' <<<"$USAGE"; }
   Q5=$(_q "Five Hour"); QW=$(_q "Weekly"); Q5=${Q5:-100}; QW=${QW:-100}
   if [ "$Q5" -lt "${COUNCIL_MIN_QUOTA:-10}" ] || [ "$QW" -lt 5 ]; then
@@ -22,5 +24,18 @@ pick_model() {
     [ -z "$MODEL" ] && MODEL=$(grep -E -- "-${EFF}$" <<<"$OK" | sort -V | tail -1)
   fi
   case "$MODEL" in ""|*xhigh|*max|claude-*|gpt-*) echo "No suitable Gemini model" >&2; return 11;; esac
+  return 0
+}
+
+# council_diff [git diff args]: tracked changes (HEAD, or the empty tree in a repo without commits) plus
+# NEW untracked text files (respecting .gitignore, skipping binaries and files > 200 KB).
+council_diff() {
+  if [ $# -gt 0 ]; then git diff "$@"; return; fi
+  local base=HEAD f
+  git rev-parse --verify -q HEAD >/dev/null || base=$(git hash-object -t tree /dev/null)
+  git diff "$base"
+  git ls-files --others --exclude-standard -z | while IFS= read -r -d '' f; do
+    [ -f "$f" ] && [ "$(wc -c <"$f")" -le 200000 ] && grep -Iq . "$f" 2>/dev/null && git diff --no-index -- /dev/null "$f"
+  done
   return 0
 }

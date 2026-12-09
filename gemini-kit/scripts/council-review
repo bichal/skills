@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # council-review: asks Gemini (agy, plan mode = read-only) to review a diff.
 # Usage: council-review [-c "what the change is for"] [-- git diff args]
-#   Without git args: git diff HEAD (staged + unstaged)
+#   Without git args: tracked changes vs HEAD plus new untracked text files
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 # Dependency check. --check only reports (os and what is missing).
 missing=(); for c in agy git; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
 if [ "${1:-}" = "--check" ]; then
@@ -13,7 +14,7 @@ CTX=""
 while getopts "c:" o; do case $o in c) CTX="$OPTARG";; *) exit 2;; esac; done
 shift $((OPTIND-1)); [ "${1:-}" = "--" ] && shift
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "Not a git repo" >&2; exit 2; }
-if [ $# -gt 0 ]; then DIFF=$(git diff "$@"); else DIFF=$(git diff HEAD); fi
+DIFF=$(council_diff "$@")
 [ -z "$DIFF" ] && { echo "No changes to review" >&2; exit 0; }
 MAX=90000  # a command-line argument allows ~128 KB
 if [ ${#DIFF} -gt $MAX ]; then
@@ -28,7 +29,6 @@ SENS=0; printf '%s' "$DIFF" | grep -Eiq 'eval\(|exec\(|os\.system|subprocess|she
 EFF=low; FAM=hydrogen
 if [ "$LINES" -ge 600 ] || [ "$SENS" = 1 ]; then EFF=high; FAM=neon
 elif [ "$LINES" -ge 120 ]; then EFF=medium; FAM=carbon; fi
-source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
 pick_model "$EFF" "$FAM" || exit 0
 echo "Council: model=$MODEL (lines=$LINES, sensitive=$SENS, quota5h=${Q5}%, weekly=${QW}%)" >&2
 [ "${COUNCIL_DRYRUN:-0}" = 1 ] && exit 0

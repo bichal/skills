@@ -20,4 +20,5 @@ If `agy` is missing, Claude asks before installing it. Login is done by you via 
 - Each review sends the diff to Google: don't use it with sensitive data.
 - Wrapping `agy` in a third-party agent is a gray area in Antigravity's terms: check section 6.
 - Cloud: `agy` installs with the official command and logs in by URL + code; the token lasts only for the session in ephemeral environments (revoke: Google account → Security → Third-party access → Antigravity). `agy --remote-agent` has no `-p` support and may be disabled; not needed here. The npm/pip packages named `agy` are **not** this CLI.
+- The hook/review covers tracked changes plus new untracked text files (not binaries, not files > 200 KB; `.gitignore` respected); it also works in a repo with no commits.
 - Tested on Linux only.

@@ -13,8 +13,9 @@ CWD=$(sed -n 's/.*"cwd" *: *"\([^"]*\)".*/\1/p' <<<"$IN" | head -1); [ -n "$CWD"
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0           
 [ -e "$ROOT/.nocouncil" ] && exit 0
 [ -e "$STATE/declined" ] && exit 0                                        # el usuario dijo "no instalar"
-read -r _ INS DEL < <(git diff HEAD --numstat | awk '{i+=$1;d+=$2} END{print "x",i+0,d+0}')
-LINES=$(( ${INS:-0} + ${DEL:-0} ))
+source "$(dirname "${BASH_SOURCE[0]}")/lib-model.sh"
+DIFFTXT=$(council_diff 2>/dev/null)
+LINES=$(printf '%s\n' "$DIFFTXT" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | wc -l)
 [ "$LINES" -lt "${COUNCIL_MIN_LINES:-40}" ] && exit 0
 missing=(); for c in agy jq; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
 if [ ${#missing[@]} -gt 0 ]; then
@@ -22,7 +23,7 @@ if [ ${#missing[@]} -gt 0 ]; then
   printf '{"decision":"block","reason":"Council cannot review this change: missing %s. Before continuing, use AskUserQuestion to ask the user whether to install it (yes/no) and follow the council skill steps. Install nothing without an explicit yes."}\n' "${missing[*]}"
   exit 0
 fi
-HASH=$(git diff HEAD | git hash-object --stdin)
+HASH=$(printf '%s' "$DIFFTXT" | git hash-object --stdin)
 [ -e "$STATE/seen-$HASH" ] && exit 0                                      # ya revisado
 ROUNDS_F="$STATE/rounds-$SID"; ROUNDS=$(cat "$ROUNDS_F" 2>/dev/null || echo 0)
 [ "$ROUNDS" -ge "${COUNCIL_MAX_ROUNDS:-2}" ] && exit 0
