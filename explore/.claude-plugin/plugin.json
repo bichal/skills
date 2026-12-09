@@ -1,9 +1,0 @@
-{
-  "name": "explore",
-  "version": "1.0.0",
-  "description": "Explore agent: read-only search specialist on Haiku with adaptive depth and deep image, PDF and notebook analysis.",
-  "author": {
-    "name": "bichal"
-  },
-  "license": "MIT"
-}

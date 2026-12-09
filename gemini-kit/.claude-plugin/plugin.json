@@ -1,9 +1,0 @@
-{
-  "name": "gemini-kit",
-  "version": "1.1.0",
-  "description": "Claude + Gemini (Antigravity CLI): /gemini delegates tasks to Gemini; /council has Gemini review Claude's code (automatic Stop hook).",
-  "author": {
-    "name": "bichal"
-  },
-  "license": "MIT"
-}

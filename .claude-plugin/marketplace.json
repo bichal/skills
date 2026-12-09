@@ -5,15 +5,10 @@
   },
   "plugins": [
     {
-      "name": "gemini-kit",
-      "source": "./gemini-kit",
-      "description": "/gemini delegates tasks to Gemini; /council has Gemini review Claude's code."
-    },
-    {
-      "name": "explore",
-      "source": "./explore",
-      "description": "Explore: read-only search agent on Haiku with adaptive depth and deep image analysis."
+      "name": "bichal-utils",
+      "source": "./bichal-utils",
+      "description": "/gemini and /council (Gemini via Antigravity CLI) plus the Explore search agent."
     }
   ],
-  "description": "Personal Claude Code plugins: tools for working with Gemini (Antigravity CLI) and a search agent."
+  "description": "Personal Claude Code plugins."
 }
