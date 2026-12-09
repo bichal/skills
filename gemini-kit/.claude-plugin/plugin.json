@@ -2,5 +2,8 @@
   "name": "gemini-kit",
   "version": "1.1.0",
   "description": "Herramientas Claude + Gemini (Antigravity CLI): /gemini delega tareas a Gemini; /council hace que Gemini revise el código de Claude (con hook automático).",
-  "author": { "name": "bichal" }
+  "author": {
+    "name": "bichal"
+  },
+  "license": "MIT"
 }

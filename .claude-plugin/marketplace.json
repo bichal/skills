@@ -1,11 +1,14 @@
 {
   "name": "bichal-skills",
-  "owner": { "name": "bichal" },
+  "owner": {
+    "name": "bichal"
+  },
   "plugins": [
     {
       "name": "gemini-kit",
       "source": "./gemini-kit",
       "description": "/gemini delega tareas a Gemini; /council hace que Gemini revise el código de Claude."
     }
-  ]
+  ],
+  "description": "Plugins personales de Claude Code: herramientas para trabajar con Gemini (Antigravity CLI)."
 }
