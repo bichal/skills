@@ -4,4 +4,4 @@ Colección personal de skills y herramientas para Claude Code. Cada carpeta es i
 
 | Skill | Qué hace |
 |---|---|
-| [`council/`](council/) | Claude programa, Gemini (Antigravity CLI) revisa. Skill `/council` + hook automático. |
+| [`council-gemini/`](council-gemini/) | Claude programa, Gemini (Antigravity CLI) revisa. Skill `/council-gemini` + hook automático. |
