@@ -11,6 +11,8 @@ Four skills on top of the Antigravity CLI (`agy`; the models behind it are Gemin
 
 Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
+**Alias:** mentioning "gemini" is the same as mentioning agy: "use gemini to…", "gemini logout" or "change gemini account" trigger the matching skill.
+
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
 - **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the four skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).

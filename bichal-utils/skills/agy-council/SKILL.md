@@ -1,6 +1,6 @@
 ---
 name: agy-council
-description: Ask Gemini (Antigravity CLI) for an independent review of code Claude just wrote. Use when the user says "council", "have Gemini review it", or wants a second opinion on changes, and when the agy-council-auto hook reports missing dependencies.
+description: Ask agy (Antigravity CLI, Gemini models) for an independent review of code Claude just wrote. "gemini" is an alias for agy. Use when the user says "council", "agy council", "have agy/Gemini review it", or wants a second opinion on changes, and when the agy-council-auto hook reports missing dependencies.
 ---
 
 # agy council: Claude codes, agy reviews

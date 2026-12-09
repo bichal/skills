@@ -1,6 +1,6 @@
 ---
 name: agy-logout
-description: Sign out of the Antigravity CLI (agy) used by /agy and /agy-council - revoke the Google token, delete local credentials and optionally clear history, logs and caches. Use when the user says "gemini logout", "sign out of gemini/agy", "revoke the token", "clean up gemini", or is done using Gemini in a cloud session.
+description: Sign out of the Antigravity CLI (agy) used by /agy and /agy-council - revoke the Google token, delete local credentials and optionally clear history, logs and caches. "gemini" is an alias for agy. Use when the user says "agy logout", "gemini logout", "sign out of gemini/agy", "revoke the token", "clean up agy/gemini", or is done using agy in a cloud session.
 ---
 
 # agy logout

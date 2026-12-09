@@ -1,6 +1,6 @@
 ---
 name: agy-switch
-description: Switch the Google account used by the Antigravity CLI (agy) for /agy and /agy-council - sign out of the current account and sign in with another one. Use when the user says "switch agy account", "change google account", "use another account for agy", "agy switch", or the current account has run out of quota.
+description: Switch the Google account used by the Antigravity CLI (agy) for /agy and /agy-council - sign out of the current account and sign in with another one. "gemini" is an alias for agy. Use when the user says "switch agy account", "change gemini account", "change google account", "use another account for agy/gemini", "agy switch", or the current account has run out of quota.
 ---
 
 # agy switch: change Google account

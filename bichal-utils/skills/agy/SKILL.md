@@ -1,6 +1,6 @@
 ---
 name: agy
-description: Delegate a task to Gemini (Antigravity CLI) instead of doing it in Claude, to use its free quota. Use when the user writes "/agy" followed by a task, "use gemini to…", "have gemini do it" or similar (fix, explain, research, write code).
+description: Delegate a task to agy (Antigravity CLI, Gemini models) instead of doing it in Claude, to use its free quota. "gemini" is an alias for agy. Use when the user writes "/agy" or "/gemini" followed by a task, "use agy/gemini to…", "have gemini do it" or similar (fix, explain, research, write code).
 ---
 
 # agy: delegate the task
