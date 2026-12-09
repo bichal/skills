@@ -28,7 +28,11 @@ Ejecuta `bash "${CLAUDE_PLUGIN_ROOT}/bin/council-review" --check` (o `council-re
      - Windows PowerShell: `irm https://antigravity.google/cli/install.ps1 | iex`
      - Windows CMD: `curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd`
      Para `jq`/`git`/`timeout`: usa el gestor del sistema (apt, brew, winget) y pide también confirmación.
-  4. Tras instalar: `rm -f ~/.cache/council/declined`, comprueba `agy --version`. El **primer login lo hace el usuario** en una sesión interactiva de `agy` (yo no introduzco credenciales).
+  4. Tras instalar: `rm -f ~/.cache/council/declined`, comprueba `agy --version`. **Instala solo el CLI oficial** con los comandos de arriba (el script verifica el SHA512 del binario): los paquetes `agy` de npm y pip **no** son este CLI, no los uses.
+  5. **Login (local o nube):** lo hace el usuario. Pídele que ejecute `agy` en un terminal: muestra una **URL de Google y pide un código de un solo uso**; él abre la URL con su cuenta y pega el código. Yo nunca introduzco credenciales ni veo más que el código si él me lo pasa. Confirma con `agy usage` (debe mostrar la cuota).
+     - En la nube el token vive en el contenedor solo mientras dure la sesión: en entornos efímeros hay que repetir instalación y login en cada sesión nueva. Para revocarlo: cuenta de Google → Seguridad → Acceso de terceros → Antigravity, o `/logout` dentro de `agy`.
+     - Durante el login aparece una casilla para compartir interacciones y mejorar Antigravity (viene marcada): no la decido por el usuario, dile que la revise. Tampoco aceptes por él la confianza de carpetas.
+     - No uses `agy --remote-agent` ni `agy remote-control`: `--remote-agent` no admite `-p` y puede no estar activado en la cuenta (`cloud conversations are not enabled`); `remote-control` exige systemd/dbus. El plugin solo necesita `agy -p`.
 
 ## Paso 1: revisar
 1. Termina primero los cambios. No lances la revisión con trabajo a medias.
