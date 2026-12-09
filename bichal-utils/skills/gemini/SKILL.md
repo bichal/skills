@@ -1,6 +1,6 @@
 ---
 name: gemini
-description: Delegate a task to Gemini (Antigravity CLI) instead of doing it in Claude, to use its free quota. Use when the user writes "/gemini <task>", "use gemini to…", "have gemini do it" or similar (fix, explain, research, write code).
+description: Delegate a task to Gemini (Antigravity CLI) instead of doing it in Claude, to use its free quota. Use when the user writes "/gemini" followed by a task, "use gemini to…", "have gemini do it" or similar (fix, explain, research, write code).
 ---
 
 # Gemini: delegate the task

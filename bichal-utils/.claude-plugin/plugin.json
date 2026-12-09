@@ -1,6 +1,6 @@
 {
   "name": "bichal-utils",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Personal utilities: /gemini delegates tasks to Gemini (Antigravity CLI); /council has Gemini review Claude's code (automatic Stop hook); /gemini-logout revokes and clears the agy sign-in; Explore is a read-only search agent on Haiku with adaptive depth and deep image analysis.",
   "author": {
     "name": "bichal"
