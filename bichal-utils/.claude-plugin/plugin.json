@@ -1,7 +1,7 @@
 {
   "name": "bichal-utils",
-  "version": "3.0.0",
-  "description": "Personal utilities: /agy delegates tasks to the Antigravity CLI (agy, Gemini models); /agy-council has agy review Claude's code (automatic Stop hook); /agy-switch changes the signed-in Google account; /agy-logout revokes and clears the agy sign-in; Explore is a read-only search agent on Haiku with adaptive depth and deep image analysis.",
+  "version": "3.1.0",
+  "description": "Personal utilities: /agy delegates tasks to the Antigravity CLI (agy, Gemini models); /agy-council has agy review Claude's code (automatic Stop hook); /agy-switch changes the signed-in Google account; /agy-logout revokes and clears the agy sign-in; /agy-image-review, /agy-image-gen, /agy-image-edit, /agy-sfx and /agy-orchestrate (hydrogen/neon/carbon tiers); agents agy-explore (instant exploration on agy hydrogen) and agy-browser (autonomous Playwright E2E); Explore is a read-only search agent on Haiku with adaptive depth and deep image analysis.",
   "author": {
     "name": "bichal"
   },

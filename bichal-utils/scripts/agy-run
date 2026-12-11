@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # agy-run: delegates a task to Gemini (agy) in the current directory.
-# Usage: agy-run [-m plan|edit] [-e low|medium|high] [-d dir] "task"
+# Usage: agy-run [-m plan|edit] [-e low|medium|high] [-f hydrogen|neon|carbon] [-A dir]... [-d dir] "task"
 #   -m plan  (def.) read-only: analyze/explain/propose, modifies nothing
 #   -m edit  allows file edits (accept-edits); shell commands stay denied
+#   -f fam   model family, overrides the one implied by -e (hydrogen = cheapest, carbon = heaviest)
+#   -A dir   extra directory agy may read/write (repeatable), e.g. where the images live
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"   # where the agy installer puts the binary
-MODE=plan; EFF=medium; DIR=""
+MODE=plan; EFF=medium; DIR=""; FAMOPT=""; ADD=()
 [ "${1:-}" = "--check" ] && CHECK=1 || CHECK=0
 [ "$CHECK" = 1 ] && shift
-while getopts "m:e:d:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d) DIR="$OPTARG";; *) exit 2;; esac; done
+while getopts "m:e:d:f:A:" o; do case $o in m) MODE="$OPTARG";; e) EFF="$OPTARG";; d) DIR="$OPTARG";; f) FAMOPT="$OPTARG";; A) ADD+=(--add-dir "$OPTARG");; *) exit 2;; esac; done
 shift $((OPTIND-1)); TASK="${*:-}"
 [ "$CHECK" = 1 ] && { command -v agy >/dev/null || { echo "os=$(uname -s) missing=agy signed_in=no"; exit 1; }
   agy usage </dev/null >/dev/null 2>&1 || { echo "os=$(uname -s) missing=none signed_in=no"; exit 1; }
@@ -18,9 +20,11 @@ command -v agy >/dev/null 2>&1 || { echo "AGY_MISSING: agy" >&2; exit 3; }
 case "$EFF" in low|medium|high) ;; *) echo "Invalid effort (low|medium|high; never xhigh/max)" >&2; exit 2;; esac
 case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Invalid mode (plan|edit)" >&2; exit 2;; esac
 [ -n "$DIR" ] && { cd "$DIR" || exit 2; }
-case "$EFF" in low) FAM=hydrogen;; medium) FAM=carbon;; high) FAM=neon;; esac
+# carbon (heaviest, drains quota) is opt-in only: -f carbon
+case "$EFF" in low) FAM=hydrogen;; *) FAM=neon;; esac
+case "$FAMOPT" in ""|hydrogen|neon|carbon) [ -n "$FAMOPT" ] && FAM="$FAMOPT";; *) echo "Invalid family (hydrogen|neon|carbon)" >&2; exit 2;; esac
 source "$(dirname "${BASH_SOURCE[0]}")/agy-lib.sh"
 pick_model "$EFF" "$FAM" || exit 0
 echo "agy: model=$MODEL mode=$AMODE (quota5h=${Q5}%, weekly=${QW}%)" >&2
 [ "${AGY_DRYRUN:-0}" = 1 ] && exit 0
-agy -p "$TASK" --model "$MODEL" --mode "$AMODE" --output-format json --print-timeout "${AGY_TIMEOUT:-600}s" </dev/null
+agy -p "$TASK" --model "$MODEL" --mode "$AMODE" ${ADD[@]+"${ADD[@]}"} --output-format json --print-timeout "${AGY_TIMEOUT:-600}s" </dev/null

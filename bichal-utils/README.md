@@ -1,14 +1,19 @@
 # bichal-utils
 
-Personal utilities in one plugin: four `agy` skills and the `Explore` search agent.
+Personal utilities in one plugin: nine skills and three agents (`Explore`, `agy-explore`, `agy-browser`).
 
 ## agy skills
-Five skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
+Skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
 - **`/agy <task>`**: delegates the task to agy (read-only or edit mode, never runs commands).
 - **`/gemini <task>`**: alias of `/agy`.
 - **`/agy-council`**: agy reviews Claude's code. A `Stop` hook runs it automatically when the diff is ≥ 40 lines.
 - **`/agy-switch`**: changes the Google account: signs out (revoking the old token), clears the per-account caches and signs in again through Google's account chooser.
 - **`/agy-logout`**: revokes the Google token, deletes the local credentials and, optionally, history, logs and caches.
+- **`/agy-image-review`**: agy (hydrogen) looks through images for something specific; the main agent verifies the hits.
+- **`/agy-image-gen`**: images through agy's built-in image generation tool.
+- **`/agy-image-edit`**: generative edits through agy; crop/resize/convert done locally.
+- **`/agy-sfx`**: offline sound-effect presets via `scripts/agy-sfx` (no API key; speech and music are not included).
+- **`/agy-orchestrate`**: splits a big task across hydrogen (cheap), neon (mid) and carbon (heaviest, very high quota use; one call, last resort), capped at 12 calls.
 
 Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota pool only, respecting quota (`agy usage`).
 
@@ -45,6 +50,14 @@ A read-only search agent (`agents/Explore.md`), meant to replace the default sea
 - **Adaptive effort:** no fixed `effort` setting; the agent picks quick / medium / very thorough from the task and escalates on its own when a search comes up empty. You can still ask for a breadth explicitly.
 - **Deep visual analysis:** images, screenshots, diagrams, PDFs and notebooks via `Read`, with verbatim text transcription and comparison across images.
 - **Read-only:** tools are `Read, Glob, Grep, Bash, WebFetch, WebSearch` (no `Edit`/`Write`). Bash is restricted to read-only commands by instruction, not by permissions.
+
+## agy-explore and agy-browser agents
+- **`agy-explore`** (Haiku wrapper): sends a read-only exploration to agy hydrogen (`agy-run -m plan -f hydrogen -e low`), checks the cited `path:line` and returns a short answer; falls back to plain search if agy is missing, signed out or out of quota.
+- **`agy-browser`**: autonomous browser agent. Drives headless Chromium with the preinstalled Playwright: navigates, fills forms, asserts, captures console/network errors and screenshots, explore mode for broken links and layout; bounded (40 actions, no payments or real messages). It can hand screenshots to agy hydrogen for a visual check.
+
+`agy-run` effort now maps `low`→hydrogen and `medium`/`high`→neon; carbon only with `-f carbon`. Options added: `-f hydrogen|neon|carbon` (family) and `-A <dir>` (extra directory, repeatable). The heavy family (`AGY_HEAVY_FAMILY`, default `carbon`) is downgraded to neon when 5h quota < 50% or weekly < 30%.
+
+Tested with a signed-in agy (hydrogen-low): image generation, generative edit and image review all work. agy cannot write images to a chosen path: they land as `.jpg` in `~/.gemini/antigravity-cli/brain/<conversation>/` and the skills copy them out. `agy-explore`'s agy call works when given explicit file paths (agy has no search tool in plan mode, so the wrapper pre-selects files). The Playwright flow of `agy-browser` ran headless. Untested: `-f carbon`, and the agents invoked by name.
 
 Use it by name: "use Explore to find …", "ask Explore what this screenshot shows". Without the plugin, copy `agents/Explore.md` to `~/.claude/agents/`.
 

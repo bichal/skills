@@ -5,16 +5,18 @@ pick_model() {
   mkdir -p "$STATE"
   [ -n "${AGY_FAMILY:-}" ] && FAM="$AGY_FAMILY"
   local UF="$STATE/usage.txt"
-  if [ ! -s "$UF" ] || [ -n "$(find "$UF" -mmin +2 2>/dev/null)" ]; then agy usage 2>/dev/null </dev/null > "$UF.tmp" && [ -s "$UF.tmp" ] && mv "$UF.tmp" "$UF"; fi
+  if [ ! -s "$UF" ] || [ -n "$(find "$UF" -mmin +2 2>/dev/null)" ]; then agy usage 2>/dev/null </dev/null > "$UF.tmp.$$" && [ -s "$UF.tmp.$$" ] && mv "$UF.tmp.$$" "$UF"; rm -f "$UF.tmp.$$"; fi
   USAGE=$(cat "$UF" 2>/dev/null)
   _q(){ awk -F'\t' -v k="$1" '$1=="Gemini Models" && index($2,k){gsub(/%/,"",$3);print $3+0;exit}' <<<"$USAGE"; }
   Q5=$(_q "Five Hour"); QW=$(_q "Weekly"); Q5=${Q5:-100}; QW=${QW:-100}
   if [ "$Q5" -lt "${AGY_MIN_QUOTA:-10}" ] || [ "$QW" -lt 5 ]; then
     echo "Skipped: Gemini quota low (5h=${Q5}%, weekly=${QW}%)" >&2; return 10; fi
   if [ "$Q5" -lt 30 ] || [ "$QW" -lt 15 ]; then EFF=low; FAM=hydrogen; fi
+  # The heavy family (default carbon, AGY_HEAVY_FAMILY) drains quota fast: only with plenty left, else step down to neon.
+  if [ "$FAM" = "${AGY_HEAVY_FAMILY:-carbon}" ] && { [ "$Q5" -lt 50 ] || [ "$QW" -lt 30 ]; }; then FAM=neon; fi
   MF="$STATE/models.txt"
   if [ ! -s "$MF" ] || [ -n "$(find "$MF" -mmin +360 2>/dev/null)" ]; then
-    agy models 2>/dev/null </dev/null | cut -f1 | grep -E '^gemini-' > "$MF.tmp" && mv "$MF.tmp" "$MF"; fi
+    agy models 2>/dev/null </dev/null | cut -f1 | grep -E '^gemini-' > "$MF.tmp.$$" && [ -s "$MF.tmp.$$" ] && mv "$MF.tmp.$$" "$MF"; rm -f "$MF.tmp.$$"; fi
   OK=$(grep -E '^gemini-[0-9]+(\.[0-9]+)?-[a-z0-9]+-(low|medium|high)$' "$MF" 2>/dev/null)
   MODEL="${AGY_MODEL:-}"
   if [ -z "$MODEL" ]; then
