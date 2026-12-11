@@ -8,7 +8,7 @@ description: Have agy (Antigravity CLI, Gemini vision on the hydrogen family) in
 The user's question is "what to look for". agy looks at the pixels; you set up the run and check the answer.
 
 ## Step 0: dependencies
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-run" --check` → `missing=<agy|none> signed_in=<yes|no>`. If anything is missing or signed out, follow Step 0 of the `agy-council` skill (install in cloud sessions without asking, hand the user the sign-in link, send back the code). Then continue.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-run" --check`; if agy is missing or signed out, follow Step 0 of the `agy-council` skill.
 
 ## Steps
 1. **Collect** the images (png, jpg, webp, gif, pdf pages) and the exact criterion X. If X is vague ("check it looks fine"), turn it into concrete yes/no checks first.

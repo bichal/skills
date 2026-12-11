@@ -1,6 +1,6 @@
 # bichal-utils
 
-Personal utilities in one plugin: nine skills and three agents (`Explore`, `agy-explore`, `agy-browser`).
+Personal utilities in one plugin: ten skills and three agents (`Explore`, `agy-explore`, `agy-browser`).
 
 ## agy skills
 Skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
@@ -21,7 +21,7 @@ Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota
 
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
-- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the five skills to `~/.claude/skills`, Explore to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the ten skills to `~/.claude/skills`, the three agents to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
 - **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (agy-council only; untested on real Windows).
 
 Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `switch [--keep] [--force]`, `logout [--purge] [--force]`):
@@ -51,14 +51,15 @@ A read-only search agent (`agents/Explore.md`), meant to replace the default sea
 - **Deep visual analysis:** images, screenshots, diagrams, PDFs and notebooks via `Read`, with verbatim text transcription and comparison across images.
 - **Read-only:** tools are `Read, Glob, Grep, Bash, WebFetch, WebSearch` (no `Edit`/`Write`). Bash is restricted to read-only commands by instruction, not by permissions.
 
+Use it by name: "use Explore to find …", "ask Explore what this screenshot shows". Without the plugin, copy `agents/Explore.md` to `~/.claude/agents/`.
+
 ## agy-explore and agy-browser agents
 - **`agy-explore`** (Haiku wrapper): sends a read-only exploration to agy hydrogen (`agy-run -m plan -f hydrogen -e low`), checks the cited `path:line` and returns a short answer; falls back to plain search if agy is missing, signed out or out of quota.
 - **`agy-browser`**: autonomous browser agent. Drives headless Chromium with the preinstalled Playwright: navigates, fills forms, asserts, captures console/network errors and screenshots, explore mode for broken links and layout; bounded (40 actions, no payments or real messages). It can hand screenshots to agy hydrogen for a visual check.
 
 `agy-run` effort now maps `low`→hydrogen and `medium`/`high`→neon; carbon only with `-f carbon`. Options added: `-f hydrogen|neon|carbon` (family) and `-A <dir>` (extra directory, repeatable). The heavy family (`AGY_HEAVY_FAMILY`, default `carbon`) is downgraded to neon when 5h quota < 50% or weekly < 30%.
 
-Tested with a signed-in agy (hydrogen-low): image generation, generative edit and image review all work. agy cannot write images to a chosen path: they land as `.jpg` in `~/.gemini/antigravity-cli/brain/<conversation>/` and the skills copy them out. `agy-explore`'s agy call works when given explicit file paths (agy has no search tool in plan mode, so the wrapper pre-selects files). The Playwright flow of `agy-browser` ran headless. Untested: `-f carbon`, and the agents invoked by name.
+Tested with a signed-in agy: image generation, generative edit, image review, a hydrogen×2 (parallel) → neon orchestration run, and `agy-explore`'s agy call (explicit file paths) all work. agy cannot write images to a chosen path: they land as `.jpg` in `~/.gemini/antigravity-cli/brain/<conversation>/` and the skills copy them out. agy in plan mode only has `read_file` (no search or listing), so callers pre-select files. The `agy-browser` Playwright flow ran headless. Untested: `-f carbon` and the agents invoked by name.
 
-Use it by name: "use Explore to find …", "ask Explore what this screenshot shows". Without the plugin, copy `agents/Explore.md` to `~/.claude/agents/`.
 
 Plugin agents are namespaced, so the full name is `bichal-utils:Explore`. Whether it takes over from the built-in `Explore` agent when the main agent searches on its own (without being named) is untested; the manual user-level install is the most likely to shadow the built-in one.

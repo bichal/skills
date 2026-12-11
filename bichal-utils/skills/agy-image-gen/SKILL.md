@@ -6,7 +6,7 @@ description: Generate images with agy (Antigravity CLI), which has a built-in im
 # agy-image-gen: generate images of X
 
 ## Step 0: dependencies
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-run" --check` → `missing=<agy|none> signed_in=<yes|no>`. If anything is missing or signed out, follow Step 0 of the `agy-council` skill (install in cloud sessions without asking, hand the user the sign-in link, send back the code). Then continue.
+Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/agy-run" --check`; if agy is missing or signed out, follow Step 0 of the `agy-council` skill.
 
 ## Steps
 1. **Brief:** subject, style, composition, aspect ratio, palette, text in the image (keep it short; models spell badly), where it goes (file path and format). Ask only if something that changes the result is missing.

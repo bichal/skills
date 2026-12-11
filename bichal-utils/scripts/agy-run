@@ -24,7 +24,7 @@ case "$MODE" in plan) AMODE=plan;; edit) AMODE=accept-edits;; *) echo "Invalid m
 case "$EFF" in low) FAM=hydrogen;; *) FAM=neon;; esac
 case "$FAMOPT" in ""|hydrogen|neon|carbon) [ -n "$FAMOPT" ] && FAM="$FAMOPT";; *) echo "Invalid family (hydrogen|neon|carbon)" >&2; exit 2;; esac
 source "$(dirname "${BASH_SOURCE[0]}")/agy-lib.sh"
-pick_model "$EFF" "$FAM" || exit 0
+pick_model "$EFF" "$FAM"; rc=$?; [ "$rc" = 10 ] && exit 0; [ "$rc" != 0 ] && exit "$rc"
 echo "agy: model=$MODEL mode=$AMODE (quota5h=${Q5}%, weekly=${QW}%)" >&2
 [ "${AGY_DRYRUN:-0}" = 1 ] && exit 0
 agy -p "$TASK" --model "$MODEL" --mode "$AMODE" ${ADD[@]+"${ADD[@]}"} --output-format json --print-timeout "${AGY_TIMEOUT:-600}s" </dev/null

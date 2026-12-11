@@ -23,7 +23,7 @@ pick_model() {
     for e in $EFF medium low; do
       c=$(grep -E -- "-${FAM}-${e}$" <<<"$OK" | sort -V | tail -1); [ -n "$c" ] && { MODEL=$c; break; }
     done
-    [ -z "$MODEL" ] && MODEL=$(grep -E -- "-${EFF}$" <<<"$OK" | sort -V | tail -1)
+    [ -z "$MODEL" ] && MODEL=$(grep -E -- "-${EFF}$" <<<"$OK" | grep -v -- "-${AGY_HEAVY_FAMILY:-carbon}-" | sort -V | tail -1)
   fi
   case "$MODEL" in ""|*xhigh|*max|claude-*|gpt-*) echo "No suitable Gemini model" >&2; return 11;; esac
   return 0
