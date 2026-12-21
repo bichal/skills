@@ -1,5 +1,9 @@
 # skills
 
+## Codex
+
+Add the GitHub marketplace with `codex plugin marketplace add bichal/skills`, then install **Bichal Utils** from the plugin browser (`bichal-utils@bichal-skills`). See [Codex setup and requirements](codex/bichal-utils/README.md). The Claude Code marketplace remains available below.
+
 Personal Claude Code plugin marketplace.
 
 ## Use on any machine (once)
