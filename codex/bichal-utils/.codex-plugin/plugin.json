@@ -1,0 +1,17 @@
+{
+  "name": "bichal-utils",
+  "version": "3.1.0",
+  "description": "Antigravity utilities, code review, exploration and offline sound effects for Codex.",
+  "author": {
+    "name": "bichal"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Bichal Utils",
+    "shortDescription": "Antigravity and exploration utilities",
+    "longDescription": "Delegate to Antigravity, review code, explore files and generate offline sound effects.",
+    "developerName": "bichal",
+    "category": "Productivity"
+  }
+}
