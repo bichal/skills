@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# agy-auth: install, sign in and sign out of the Antigravity CLI (agy) without a terminal.
+# Usage:
+#   agy-auth status        -> installed=<yes|no> signed_in=<yes|no> cloud=<yes|no>
+#   agy-auth install       -> runs the official installer (verifies SHA512)
+#   agy-auth login         -> starts the sign-in in a detached tmux session, prints LOGIN_URL=<url>
+#   agy-auth code <code>   -> sends the one-time code from the Google page, prints signed_in=<yes|no>
+#   agy-auth switch [--keep] [--force] -> changes the Google account: signs out (revokes the old token unless --keep),
+#                          clears the per-account quota/model caches, then starts a new sign-in (prints LOGIN_URL=<url>)
+#   agy-auth logout [--purge] [--force] -> revokes the token at Google, deletes local credentials
+#                          (--purge: also history, logs, caches; --force: delete even if revoking failed)
+set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+SESSION=agy-login
+STATE="$HOME/.gemini/antigravity-cli"
+INSTALLER=https://antigravity.google/cli/install.sh
+
+is_cloud() { [ "${CLAUDE_CODE_REMOTE:-}" = true ]; }
+installed() { command -v agy >/dev/null 2>&1; }
+signed_in() { installed && agy usage </dev/null >/dev/null 2>&1; }   # exits 1 when signed out
+screen() { tmux capture-pane -p -t "$SESSION" 2>/dev/null | tr -d '\n'; }
+wait_for() { # wait_for <regex> <seconds>
+  local i; for ((i = 0; i < $2 * 2; i++)); do screen | grep -qE "$1" && return 0; sleep 0.5; done; return 1
+}
+
+# do_logout [--purge] [--force] [--keep]: revoke + delete local credentials (--keep: delete the local copy but do not revoke).
+do_logout() {
+    # 1) Revoke the grant at Google (kills the refresh token, not just the local copy).
+    # 2) Delete the local credentials. 3) With --purge, also conversations, logs and caches.
+    # If revoking fails the token file is kept so it can be retried; --force deletes it anyway.
+    opts=" $* "
+    tmux kill-session -t "$SESSION" 2>/dev/null   # only our own sign-in session, never other agy processes
+    tok="$STATE/antigravity-oauth-token"
+    revoked=none
+    if [ -f "$tok" ] && [[ "$opts" == *" --keep "* ]]; then
+      revoked=skipped   # keep the grant alive at Google (the old account stays authorized elsewhere)
+    elif [ -f "$tok" ]; then
+      rt=$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["token"]; print(t.get("refresh_token") or t.get("access_token") or "", end="")' "$tok" 2>/dev/null)
+      revoked=no
+      # Token goes through stdin, never on the command line.
+      [ -n "$rt" ] && printf '%s' "$rt" | curl -fsS -o /dev/null --max-time 20 --data-urlencode token@- \
+        https://oauth2.googleapis.com/revoke && revoked=yes
+      unset rt
+      if [ "$revoked" = no ] && [[ "$opts" != *" --force "* ]]; then
+        echo "revoke failed: token kept so you can retry (or run with --force to delete it anyway)" >&2; exit 1
+      fi
+    fi
+    rm -f "$tok" "$HOME/.config/antigravity/credential-user-scope"
+    # Check before purging: running agy recreates its logs and caches.
+    signed_in && { echo "still signed in: credentials are stored somewhere else" >&2; exit 1; }
+    if [[ "$opts" == *" --purge "* ]]; then
+      rm -rf "$STATE/conversations" "$STATE/conversation_summaries.db" "$STATE/brain" "$STATE/implicit" \
+             "$STATE/cache" "$STATE/log" "$STATE/cli.log" "$STATE/crashes" "$HOME/.cache/antigravity" "$HOME/.cache/agy"
+    fi
+    echo "signed_in=no revoked=$revoked"
+}
+
+case "${1:-status}" in
+  status)
+    echo "installed=$(installed && echo yes || echo no) signed_in=$(signed_in && echo yes || echo no) cloud=$(is_cloud && echo yes || echo no)" ;;
+
+  install)
+    installed && { echo "already installed: $(agy --version)"; exit 0; }
+    tmp=$(mktemp -d) && curl -fsSL "$INSTALLER" -o "$tmp/install.sh" && bash "$tmp/install.sh" >/dev/null 2>&1
+    rm -rf "$tmp"
+    installed && echo "installed: $(agy --version)" || { echo "install failed" >&2; exit 1; } ;;
+
+  login)
+    installed || { echo "agy is not installed" >&2; exit 3; }
+    signed_in && { echo "signed_in=yes"; exit 0; }
+    command -v tmux >/dev/null || { echo "NO_TMUX: run 'agy' in a terminal and sign in there" >&2; exit 4; }
+    tmux kill-session -t "$SESSION" 2>/dev/null
+    # Very wide window so the URL is printed on one line.
+    tmux new-session -d -s "$SESSION" -x 2000 -y 50 -c "${TMPDIR:-/tmp}" agy
+    wait_for 'Select login method' 30 || { echo "agy did not show the sign-in menu" >&2; screen | tail -c 500 >&2; exit 1; }
+    tmux send-keys -t "$SESSION" Enter   # 1. Google OAuth
+    wait_for 'state=' 30 || { echo "no sign-in URL" >&2; exit 1; }
+    url=$(tmux capture-pane -p -t "$SESSION" | grep -o 'https://accounts\.google\.com/[^ ]*' | head -1)
+    [ -n "$url" ] || { echo "no sign-in URL" >&2; exit 1; }
+    # Force Google's account chooser so a browser already signed in to another account does not skip it.
+    # agy already sends prompt=consent; Google accepts several space-separated values.
+    case "$url" in
+      *prompt=select_account*) ;;
+      *prompt=*) url=$(sed -E 's/prompt=([^&]*)/prompt=select_account%20\1/' <<<"$url") ;;
+      *) url="$url&prompt=select_account" ;;
+    esac
+    echo "LOGIN_URL=$url" ;;
+
+  code)
+    [ -n "${2:-}" ] || { echo "usage: agy-auth code <code>" >&2; exit 2; }
+    tmux has-session -t "$SESSION" 2>/dev/null || { echo "no sign-in in progress: run 'agy-auth login' first" >&2; exit 1; }
+    tmux send-keys -t "$SESSION" -l "$2" && tmux send-keys -t "$SESSION" Enter
+    for _ in $(seq 1 30); do signed_in && break; sleep 1; done
+    tmux kill-session -t "$SESSION" 2>/dev/null
+    signed_in && echo "signed_in=yes" || { echo "signed_in=no (wrong or expired code: run 'agy-auth login' again)"; exit 1; } ;;
+
+  logout)
+    do_logout "${@:2}" || exit $? ;;
+
+  switch)
+    # Different account, different quota: drop the cached usage and model list too.
+    do_logout "${@:2}" || exit $?
+    rm -f "$HOME/.cache/agy/usage.txt" "$HOME/.cache/agy/models.txt"
+    exec bash "$0" login ;;
+
+  *) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac
