@@ -1,0 +1,20 @@
+{
+  "name": "bichal-skills",
+  "interface": {
+    "displayName": "Bichal Skills"
+  },
+  "plugins": [
+    {
+      "name": "bichal-utils",
+      "source": {
+        "source": "local",
+        "path": "./codex/bichal-utils"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
