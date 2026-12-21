@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""agy-sfx: offline procedural sound effects (no API, no network).
+  agy-sfx sfx <preset> -o out.wav [--dur S] [--freq HZ] [--seed N]   offline procedural SFX (stdlib only)
+  agy-sfx info file.wav                                                   duration, rate, peak level
+Presets: beep coin jump hit explosion laser powerup click whoosh noise rain
+"""
+import argparse, math, random, struct, wave
+
+SR = 44100
+
+
+def tone(dur, f0, f1=None, shape="sine", vol=.6, decay=3.0, vib=0.0):
+    f1 = f0 if f1 is None else f1
+    n = int(SR * dur); out = []; ph = 0.0
+    for i in range(n):
+        t = i / SR; p = i / max(n - 1, 1)
+        f = f0 + (f1 - f0) * p + (math.sin(2 * math.pi * 12 * t) * vib if vib else 0)
+        ph += 2 * math.pi * f / SR
+        if shape == "sine": v = math.sin(ph)
+        elif shape == "square": v = 1.0 if math.sin(ph) >= 0 else -1.0
+        elif shape == "saw": v = 2 * ((ph / (2 * math.pi)) % 1) - 1
+        else: v = random.uniform(-1, 1)
+        a = min(1, t / .004)                      # click-free attack
+        out.append(v * vol * a * math.exp(-decay * p))
+    return out
+
+def lowpass(x, k):
+    y = []; s = 0.0
+    for v in x: s += k * (v - s); y.append(s)
+    return y
+
+def mix(*tr):
+    n = max(len(t) for t in tr); o = [0.0] * n
+    for t in tr:
+        for i, v in enumerate(t): o[i] += v
+    return o
+
+def seq(*parts):
+    o = []
+    for p in parts: o += p
+    return o
+
+def preset(name, dur, freq):
+    if name == "beep":      return tone(dur or .25, freq or 880, shape="sine", decay=1.5)
+    if name == "coin":      return seq(tone(.07, freq or 988, shape="square", vol=.35, decay=.5), tone(.35, (freq or 988) * 1.34, shape="square", vol=.35, decay=4))
+    if name == "jump":      return tone(dur or .28, freq or 260, (freq or 260) * 3, "square", .35, 2.5)
+    if name == "powerup":   return seq(*[tone(.07, (freq or 330) * 2 ** (k / 12), shape="square", vol=.3, decay=.7) for k in (0, 4, 7, 12, 16, 19)])
+    if name == "laser":     return tone(dur or .3, freq or 1800, 150, "saw", .35, 3)
+    if name == "hit":       return mix(tone(.18, freq or 180, 50, "sine", .8, 6), lowpass(tone(.18, 0, shape="noise", vol=.6, decay=9), .5))
+    if name == "click":     return tone(.03, freq or 2200, shape="square", vol=.4, decay=8)
+    if name == "explosion":
+        n = tone(dur or 1.2, 0, shape="noise", vol=.9, decay=3.2)
+        return mix(lowpass(n, .08), tone(dur or 1.2, 90, 30, "sine", .8, 3))
+    if name == "whoosh":
+        d = dur or .8; n = tone(d, 0, shape="noise", vol=1, decay=0); k = int(SR * d)
+        return [v * math.sin(math.pi * i / k) ** 2 * .6 for i, v in enumerate(lowpass(n, .15))]
+    if name == "rain":      return [v * .35 for v in lowpass(tone(dur or 4, 0, shape="noise", vol=1, decay=0), .6)]
+    if name == "noise":     return tone(dur or 1, 0, shape="noise", vol=.5, decay=0)
+    raise SystemExit(f"unknown preset '{name}'")
+
+def write_wav(path, samples, rate=SR):
+    pk = max((abs(v) for v in samples), default=0) or 1
+    g = min(1.0, .95 / pk) if pk > .95 else 1.0       # normalise only if it would clip
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, v * g)) * 32767)) for v in samples))
+
+def info(path):
+    with wave.open(path) as w:
+        n, sr, ch = w.getnframes(), w.getframerate(), w.getnchannels(); raw = w.readframes(n)
+    s = struct.unpack("<%dh" % (len(raw) // 2), raw) if w.getsampwidth() == 2 else ()
+    print(f"{path}: {n / sr:.2f}s {sr}Hz {ch}ch peak={max(map(abs, s), default=0) / 32768:.2f}")
+
+def main():
+    ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
+    a = sp.add_parser("sfx"); a.add_argument("preset"); a.add_argument("-o", required=True)
+    a.add_argument("--dur", type=float, default=0); a.add_argument("--freq", type=float, default=0); a.add_argument("--seed", type=int, default=1)
+    c = sp.add_parser("info"); c.add_argument("file")
+    x = ap.parse_args()
+    if x.cmd == "sfx":
+        random.seed(x.seed); write_wav(x.o, preset(x.preset, x.dur, x.freq)); info(x.o)
+    else: info(x.file)
+main()
