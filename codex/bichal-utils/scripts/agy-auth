@@ -23,29 +23,50 @@ wait_for() { # wait_for <regex> <seconds>
   local i; for ((i = 0; i < $2 * 2; i++)); do screen | grep -qE "$1" && return 0; sleep 0.5; done; return 1
 }
 
+# revoke_file <credential file>: kills the grant at Google. Prints one word:
+#   yes      revoked now
+#   already  Google no longer knows the token (revoked before, or by another file of the same sign-in)
+#   no       could not revoke
+revoke_file() {
+  local kind out
+  # Refresh token first; an access token may have expired while its grant is still alive.
+  kind=$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["token"]; print("refresh_token" if t.get("refresh_token") else "access_token" if t.get("access_token") else "")' "$1" 2>/dev/null)
+  [ -n "$kind" ] || { echo no; return; }
+  # The token goes through stdin, never on the command line.
+  out=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"][sys.argv[2]], end="")' "$1" "$kind" \
+    | curl -sS --max-time 20 -w '\n%{http_code}' --data-urlencode token@- https://oauth2.googleapis.com/revoke)
+  case "$kind $out" in
+    *$'\n'200) echo yes ;;
+    refresh_token*invalid_token*$'\n'400) echo already ;;
+    *) echo no ;;
+  esac
+}
+
 # do_logout [--purge] [--force] [--keep]: revoke + delete local credentials (--keep: delete the local copy but do not revoke).
 do_logout() {
     # 1) Revoke the grant at Google (kills the refresh token, not just the local copy).
     # 2) Delete the local credentials. 3) With --purge, also conversations, logs and caches.
     # If revoking fails the token file is kept so it can be retried; --force deletes it anyway.
-    opts=" $* "
+    local opts=" $* " f r revoked=none failed=0
     tmux kill-session -t "$SESSION" 2>/dev/null   # only our own sign-in session, never other agy processes
-    tok="$STATE/antigravity-oauth-token"
-    revoked=none
-    if [ -f "$tok" ] && [[ "$opts" == *" --keep "* ]]; then
-      revoked=skipped   # keep the grant alive at Google (the old account stays authorized elsewhere)
-    elif [ -f "$tok" ]; then
-      rt=$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["token"]; print(t.get("refresh_token") or t.get("access_token") or "", end="")' "$tok" 2>/dev/null)
-      revoked=no
-      # Token goes through stdin, never on the command line.
-      [ -n "$rt" ] && printf '%s' "$rt" | curl -fsS -o /dev/null --max-time 20 --data-urlencode token@- \
-        https://oauth2.googleapis.com/revoke && revoked=yes
-      unset rt
-      if [ "$revoked" = no ] && [[ "$opts" != *" --force "* ]]; then
+    # The file name depends on the agy version: antigravity-oauth-token, antigravity-oauth-token-unified (plus an empty -session file).
+    for f in "$STATE"/antigravity-oauth-token*; do
+      [ -s "$f" ] || continue
+      if [[ "$opts" == *" --keep "* ]]; then
+        revoked=skipped; continue   # keep the grant alive at Google (the old account stays authorized elsewhere)
+      fi
+      r=$(revoke_file "$f")
+      if [ "$r" = no ]; then failed=1; continue; fi
+      rm -f "$f"
+      [ "$revoked" = yes ] || revoked=$r
+    done
+    if [ "$failed" = 1 ]; then
+      if [[ "$opts" != *" --force "* ]]; then
         echo "revoke failed: token kept so you can retry (or run with --force to delete it anyway)" >&2; exit 1
       fi
+      revoked=no
     fi
-    rm -f "$tok" "$HOME/.config/antigravity/credential-user-scope"
+    rm -f "$STATE"/antigravity-oauth-token* "$HOME/.config/antigravity/credential-user-scope"
     # Check before purging: running agy recreates its logs and caches.
     signed_in && { echo "still signed in: credentials are stored somewhere else" >&2; exit 1; }
     if [[ "$opts" == *" --purge "* ]]; then
