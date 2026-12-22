@@ -28,7 +28,7 @@ fi
 STATE="$HOME/.cache/agy"; mkdir -p "$STATE"
 LINES=$(printf '%s\n' "$DIFF" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | wc -l)
 SENS=0; printf '%s' "$DIFF" | grep -Eiq 'eval\(|exec\(|os\.system|subprocess|shell=True|passw|secret|token|crypto|oauth|authent|authoriz|auth[_-]|[^a-z]auth[^a-z]|sql|chmod|sudo|rm -rf|curl .*\|' && SENS=1
-EFF=low; FAM=hydrogen
+EFF=low; FAM=helium
 if [ "$LINES" -ge 600 ] || [ "$SENS" = 1 ]; then EFF=high; FAM=neon
 elif [ "$LINES" -ge 120 ]; then EFF=medium; FAM=carbon; fi
 pick_model "$EFF" "$FAM" || exit 0

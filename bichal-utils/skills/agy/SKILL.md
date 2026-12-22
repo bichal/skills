@@ -22,5 +22,5 @@ The text after `/agy` is the task. Claude doesn't do it: it passes it to Gemini,
 ## Notes
 - Gemini can't run commands (permissions are denied in non-interactive mode): tests/installs are yours.
 - Content is sent to Google: no sensitive/school data without the user's OK.
-- Options: `-f hydrogen|neon|carbon` forces a family (default: low→hydrogen, otherwise neon; carbon only on request), `-A <dir>` gives agy another directory, `-d <dir>` runs elsewhere. Heavy-family guard: `AGY_HEAVY_FAMILY` (carbon).
+- Options: `-f helium|neon|carbon` forces a family (default: low→helium, otherwise neon; carbon only on request), `-A <dir>` gives agy another directory, `-d <dir>` runs elsewhere. Heavy-family guard: `AGY_HEAVY_FAMILY` (carbon).
 - Env: `AGY_TIMEOUT` (600 s), `AGY_MODEL`, `AGY_FAMILY`, `AGY_MIN_QUOTA`, `AGY_DRYRUN=1`. Bash only (Linux, macOS, Git Bash, WSL). Don't use `--remote-agent`.

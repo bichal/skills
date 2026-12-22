@@ -36,7 +36,7 @@ $state = Join-Path $HOME '.cache/agy'; New-Item -ItemType Directory -Force -Path
 $changed = @($diff -split "`n" | Where-Object { $_ -match '^[+-]' -and $_ -notmatch '^(\+\+\+|---)' })
 $lines = $changed.Count
 $sens = [bool]($diff -match '(?i)eval\(|exec\(|os\.system|subprocess|shell=True|passw|secret|token|crypto|auth|sql|chmod|sudo|rm -rf')
-$eff = 'low'; $fam = 'hydrogen'
+$eff = 'low'; $fam = 'helium'
 if ($lines -ge 600 -or $sens) { $eff = 'high'; $fam = 'neon' } elseif ($lines -ge 120) { $eff = 'medium'; $fam = 'carbon' }
 if ($env:AGY_FAMILY) { $fam = $env:AGY_FAMILY }
 function Get-AgyText([string[]]$a) {   # ejecuta agy con stdin cerrado y devuelve stdout
@@ -53,17 +53,19 @@ function Get-Quota([string]$k) { foreach ($l in $usage) { $f = $l -split "`t"; i
 $q5 = Get-Quota 'Five Hour'; $qw = Get-Quota 'Weekly'
 $minQ = if ($env:AGY_MIN_QUOTA) { [int]$env:AGY_MIN_QUOTA } else { 10 }
 if ($q5 -lt $minQ -or $qw -lt 5) { [Console]::Error.WriteLine("Council skipped: Gemini quota low (5h=$q5%, weekly=$qw%)"); exit 0 }
-if ($q5 -lt 30 -or $qw -lt 15) { $eff = 'low'; $fam = 'hydrogen' }
+if ($q5 -lt 30 -or $qw -lt 15) { $eff = 'low'; $fam = 'helium' }
 $mf = Join-Path $state 'models.txt'
 if (-not (Test-Path $mf) -or ((Get-Date) - (Get-Item $mf).LastWriteTime).TotalMinutes -gt 360) {
   $ml = (Get-AgyText @('models')) -split "`r?`n" | ForEach-Object { ($_ -split "`t")[0] } | Where-Object { $_ -like 'gemini-*' }
   if ($ml) { Set-Content -Path $mf -Value $ml }
 }
-$ok = @(Get-Content $mf -ErrorAction SilentlyContinue | Where-Object { $_ -match '^gemini-\d+(\.\d+)?-[a-z0-9]+-(low|medium|high)$' })
-function Get-Newest($list) { $list | Sort-Object { [version]((($_ -split '-')[1]) + $(if ((($_ -split '-')[1]) -notmatch '\.') { '.0' } else { '' })) } | Select-Object -Last 1 }
+$ok = @(Get-Content $mf -ErrorAction SilentlyContinue | Where-Object { $_ -match '^gemini-(\d+(\.\d+)?-)?[a-z][a-z0-9]*-(low|medium|high)$' })
+# The version is optional (gemini-4-neon-low, gemini-helium-low); without one it counts as the newest.
+function Get-Newest($list) { $list | Sort-Object { if ($_ -match '^gemini-(\d+)(?:\.(\d+))?-') { [version]"$($Matches[1]).$([int]$Matches[2])" } else { [version]'9999.0' } } | Select-Object -Last 1 }
 $model = $env:AGY_MODEL
 if (-not $model) {
-  foreach ($e in @($eff, 'medium', 'low')) { $c = Get-Newest ($ok | Where-Object { $_ -like "*-$fam-$e" }); if ($c) { $model = $c; break } }
+  # Not every account has every family: fall back to neon (from the heavy one), helium and then hydrogen, the cheap family before it.
+  :pick foreach ($f in (@($fam) + $(if ($fam -eq 'carbon') { 'neon' }) + 'helium', 'hydrogen')) { foreach ($e in @($eff, 'medium', 'low')) { $c = Get-Newest ($ok | Where-Object { $_ -like "*-$f-$e" }); if ($c) { $model = $c; break pick } } }
   if (-not $model) { $model = Get-Newest ($ok | Where-Object { $_ -like "*-$eff" }) }   # newest available Gemini model
 }
 if (-not $model -or $model -match '(xhigh|max)$' -or $model -match '^(claude|gpt)-') { [Console]::Error.WriteLine('Council: no suitable Gemini model'); exit 0 }

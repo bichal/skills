@@ -32,5 +32,5 @@ If `missing=none signed_in=yes`, go to Step 1.
 ## Notes
 - Read-only (`agy --mode plan`); never `--dangerously-skip-permissions`.
 - The diff is sent to Google: no sensitive/school data without the user's OK. An empty `.noagy` in the repo root excludes it.
-- Model/effort are chosen automatically, Gemini quota pool only, never xhigh/max: small diff → `hydrogen-low`; ≥120 lines → `carbon-medium`; ≥600 lines or sensitive code (eval, exec, auth, sql, tokens) → `neon-high`. Low quota (5h <30% or weekly <15%) → `hydrogen-low`; (5h <10% or weekly <5%) → skip the review. New Gemini models from `agy models` are used if the chosen family is missing.
+- Model/effort are chosen automatically, Gemini quota pool only, never xhigh/max: small diff → `helium-low`; ≥120 lines → `carbon-medium`; ≥600 lines or sensitive code (eval, exec, auth, sql, tokens) → `neon-high`. Low quota (5h <30% or weekly <15%) → `helium-low`; (5h <10% or weekly <5%) → skip the review. New Gemini models from `agy models` are used if the chosen family is missing.
 - Env: `AGY_TIMEOUT` (300 s), `AGY_MIN_LINES` (40), `AGY_MAX_ROUNDS` (2), `AGY_OFF=1`, `AGY_MODEL`, `AGY_FAMILY`, `AGY_MIN_QUOTA`, `AGY_DRYRUN=1` (print chosen model only).
