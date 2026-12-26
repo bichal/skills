@@ -2,7 +2,7 @@
 
 Add the GitHub marketplace with `codex plugin marketplace add bichal/skills`, then install **Bichal Utils** from the plugin browser. The plugin identifier is `bichal-utils@bichal-skills`.
 
-Skills include agy delegation, Gemini alias, council review, image generation/editing/review, account switch/logout, orchestration, offline SFX, code exploration, browser testing and Google Colab runtimes (`colab`; needs `gcloud` and `tmux` to sign in). Ask Codex to use a skill by name.
+Skills include agy delegation, Gemini alias, council review, image generation/editing/review, account switch/logout, orchestration, offline SFX, code exploration, browser testing and Google Colab runtimes (`colab`; installs `gcloud` and `tmux` if missing). Ask Codex to use a skill by name.
 
 ## Requirements
 

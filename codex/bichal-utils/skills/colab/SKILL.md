@@ -8,7 +8,7 @@ description: Run code on Google Colab (CPU, GPU or TPU runtimes) from the termin
 `colab.sh`, in the same folder as this file, installs Google's `google-colab-cli`, handles the sign-in and forwards every other argument to it. Below, `colab.sh` means `bash "<absolute path of this folder>/colab.sh"`.
 
 ## 1. Check
-`colab.sh status` → `installed=<yes|no> credential=<yes|no> gcloud=<yes|no>`. The CLI installs itself on first use in cloud containers; on the user's own machine ask before installing.
+`colab.sh status` → `installed=<yes|no> credential=<yes|no> gcloud=<yes|no> tmux=<yes|no>`. If anything is `no`, run `colab.sh install`: in cloud containers without asking, on the user's own machine only after they agree. `login` also installs `gcloud` and `tmux`, so the same rule applies to it.
 
 ## 2. Sign in (only if `credential=no`)
 1. Tell the user first: the sign-in grants access to their whole Google Cloud (`cloud-platform` is mandatory for `gcloud`), so an account without Cloud projects or billing is safer. Go on once they agree.

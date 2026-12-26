@@ -47,7 +47,7 @@ Skills, scripts and settings were renamed: `/gemini` → `/agy`, `/council` → 
 ## Colab
 **`/colab`** runs code on Google Colab CPU, GPU or TPU runtimes through [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli), with no browser or local machine needed. (The Colab MCP server is not used: it requires a browser tab on the same computer as the client.)
 
-- **Sign-in:** the skill prints a Google link; open it on any device and paste the code back in the chat. Needs `gcloud` and `tmux`.
+- **Sign-in:** the skill prints a Google link; open it on any device and paste the code back in the chat. `google-colab-cli`, `gcloud` and `tmux` are installed automatically if missing.
 - **Across devices:** save the exported credential as the secret environment variable `COLAB_ADC_B64` in your cloud environment, and new sessions start signed in.
 - **Risk:** `gcloud` requires the `cloud-platform` scope, which covers all your Google Cloud, and everything in the environment can read the variable. Prefer a Google account without Cloud projects or billing, and a dedicated environment.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # colab.sh: run Google's Colab CLI on any machine, including headless cloud containers.
 # Usage:
-#   colab.sh status          -> installed=<yes|no> credential=<yes|no> gcloud=<yes|no>
-#   colab.sh install         -> installs google-colab-cli (uv, else pip)
+#   colab.sh status          -> installed=<yes|no> credential=<yes|no> gcloud=<yes|no> tmux=<yes|no>
+#   colab.sh install         -> installs whatever is missing: google-colab-cli, gcloud and tmux
 #   colab.sh login           -> starts the Google sign-in in a detached tmux session, prints LOGIN_URL=<url>
 #   colab.sh code <code>     -> sends the one-time code from the Google page
 #   colab.sh export <file>   -> writes the credential as base64, to be saved as the COLAB_ADC_B64 secret
@@ -10,7 +10,8 @@
 #   colab.sh <args...>       -> runs `colab --auth=adc <args...>`
 # The credential lives in its own directory (COLAB_CONFIG_DIR), apart from the regular gcloud one.
 set -uo pipefail
-export PATH="$HOME/.local/bin:$PATH"
+SDK="$HOME/.local/share/google-cloud-sdk"
+export PATH="$HOME/.local/bin:$PATH:$SDK/bin"
 DIR=${COLAB_CONFIG_DIR:-$HOME/.config/colab-adc}
 CRED="$DIR/application_default_credentials.json"
 SESSION=colab-login
@@ -34,22 +35,45 @@ install_cli() {
   installed || die "could not install google-colab-cli"
 }
 
+# Only the sign-in needs gcloud and tmux.
+install_gcloud() {
+  command -v gcloud >/dev/null 2>&1 && return 0
+  local os arch tmp
+  case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) die "install gcloud: https://cloud.google.com/sdk/docs/install" ;; esac
+  case "$(uname -m)" in x86_64) arch=x86_64 ;; arm64|aarch64) arch=arm ;; *) die "install gcloud: https://cloud.google.com/sdk/docs/install" ;; esac
+  tmp=$(mktemp -d) && mkdir -p "$(dirname "$SDK")" \
+    && curl -fsSL "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$os-$arch.tar.gz" -o "$tmp/sdk.tar.gz" \
+    && tar -xzf "$tmp/sdk.tar.gz" -C "$(dirname "$SDK")"
+  rm -rf "$tmp"
+  command -v gcloud >/dev/null 2>&1 || die "could not install gcloud"
+}
+
+install_tmux() {
+  command -v tmux >/dev/null 2>&1 && return 0
+  local sudo=
+  [ "$(id -u)" = 0 ] || sudo="sudo -n"
+  if command -v apt-get >/dev/null 2>&1; then
+    $sudo apt-get install -y -qq tmux >&2 || { $sudo apt-get update -qq >&2 && $sudo apt-get install -y -qq tmux >&2; }
+  elif command -v brew >/dev/null 2>&1; then brew install -q tmux >&2
+  fi
+  command -v tmux >/dev/null 2>&1 || die "could not install tmux: install it with your package manager" 4
+}
+
 case "${1:-status}" in
   status)
     restore
-    echo "installed=$(installed && echo yes || echo no) credential=$([ -s "$CRED" ] && echo yes || echo no) gcloud=$(command -v gcloud >/dev/null && echo yes || echo no)" ;;
+    echo "installed=$(installed && echo yes || echo no) credential=$([ -s "$CRED" ] && echo yes || echo no) gcloud=$(command -v gcloud >/dev/null && echo yes || echo no) tmux=$(command -v tmux >/dev/null && echo yes || echo no)" ;;
 
   install)
-    install_cli; colab version ;;
+    install_cli; install_gcloud; install_tmux; colab version ;;
 
   login)
-    command -v gcloud >/dev/null || die "gcloud is required: https://cloud.google.com/sdk/docs/install" 3
-    command -v tmux >/dev/null || die "NO_TMUX: run in a terminal: CLOUDSDK_CONFIG=$DIR gcloud auth application-default login --scopes=$SCOPES" 4
+    install_gcloud; install_tmux
     tmux kill-session -t "$SESSION" 2>/dev/null
     (umask 077; mkdir -p "$DIR")
     # Very wide window so the URL is printed on one line.
     tmux new-session -d -s "$SESSION" -x 2000 -y 50 \
-      "CLOUDSDK_CONFIG='$DIR' gcloud auth application-default login --no-launch-browser --scopes=$SCOPES; sleep 60"
+      "CLOUDSDK_CONFIG='$DIR' '$(command -v gcloud)' auth application-default login --no-launch-browser --scopes=$SCOPES; sleep 60"
     url=
     for _ in $(seq 1 60); do
       url=$(tmux capture-pane -p -J -t "$SESSION" 2>/dev/null | grep -o 'https://accounts\.google\.com/[^ ]*' | head -1)
