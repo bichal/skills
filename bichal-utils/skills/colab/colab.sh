@@ -7,7 +7,7 @@
 #   colab.sh code <code>     -> sends the one-time code from the Google page
 #   colab.sh export <file>   -> writes the credential as base64, to be saved as the COLAB_ADC_B64 secret
 #   colab.sh logout          -> revokes the token at Google and deletes the local credential
-#   colab.sh <args...>       -> runs `colab --auth=adc <args...>`
+#   colab.sh <args...>       -> runs `colab --auth=adc <args...>`; so do `install` and `status` with arguments
 # The credential lives in its own directory (COLAB_CONFIG_DIR), apart from the regular gcloud one.
 set -uo pipefail
 SDK="$HOME/.local/share/google-cloud-sdk"
@@ -31,8 +31,13 @@ restore() {
 install_cli() {
   installed && return 0
   if command -v uv >/dev/null 2>&1; then uv tool install -q google-colab-cli >&2
-  else python3 -m pip install -q --user google-colab-cli >&2; fi
-  installed || die "could not install google-colab-cli"
+  else
+    # A venv of its own, because many systems refuse `pip install --user`.
+    local venv="$HOME/.local/share/google-colab-cli"
+    python3 -m venv "$venv" >&2 && "$venv/bin/python" -m pip install -q google-colab-cli >&2 \
+      && mkdir -p "$HOME/.local/bin" && ln -sf "$venv/bin/colab" "$HOME/.local/bin/colab"
+  fi
+  installed || die "could not install google-colab-cli: it needs uv, or Python 3.12 or later"
 }
 
 # Only the sign-in needs gcloud and tmux.
@@ -59,7 +64,11 @@ install_tmux() {
   command -v tmux >/dev/null 2>&1 || die "could not install tmux: install it with your package manager" 4
 }
 
-case "${1:-status}" in
+cmd=${1:-status}
+# With arguments these two are commands of the CLI: packages for a runtime, and the state of a runtime.
+case "$cmd" in install|status) [ $# -le 1 ] || cmd=forward ;; esac
+
+case "$cmd" in
   status)
     restore
     echo "installed=$(installed && echo yes || echo no) credential=$([ -s "$CRED" ] && echo yes || echo no) gcloud=$(command -v gcloud >/dev/null && echo yes || echo no) tmux=$(command -v tmux >/dev/null && echo yes || echo no)" ;;
@@ -71,9 +80,10 @@ case "${1:-status}" in
     install_gcloud; install_tmux
     tmux kill-session -t "$SESSION" 2>/dev/null
     (umask 077; mkdir -p "$DIR")
-    # Very wide window so the URL is printed on one line.
+    # Very wide window so the URL is printed on one line. With GOOGLE_APPLICATION_CREDENTIALS set,
+    # gcloud would ask for confirmation before printing it.
     tmux new-session -d -s "$SESSION" -x 2000 -y 50 \
-      "CLOUDSDK_CONFIG='$DIR' '$(command -v gcloud)' auth application-default login --no-launch-browser --scopes=$SCOPES; sleep 60"
+      "env -u GOOGLE_APPLICATION_CREDENTIALS CLOUDSDK_CONFIG='$DIR' '$(command -v gcloud)' auth application-default login --no-launch-browser --scopes=$SCOPES; sleep 60"
     url=
     for _ in $(seq 1 60); do
       url=$(tmux capture-pane -p -J -t "$SESSION" 2>/dev/null | grep -o 'https://accounts\.google\.com/[^ ]*' | head -1)

@@ -31,8 +31,11 @@ With the variable set, new sessions are signed in without any step.
 | One-off job | `colab.sh run --gpu T4 script.py` (releases the runtime at the end) |
 | Files | `colab.sh upload -s <name> local remote`, `download`, `ls`, `rm` |
 | Packages | `colab.sh install -s <name> <pkg>` |
+| State of a runtime | `colab.sh status -s <name>` |
 | Release | `colab.sh stop -s <name>` |
 
+- `exec` and `run` give up after 30 seconds without output: add `--timeout 0` for long or silent jobs.
+- `credential=yes` only means that there is a saved credential. `colab.sh usage` (balance of compute units) fails if Google rejects it: then sign in again (step 2). `sessions` prints "No active sessions" even then, so that alone does not prove that nothing is running.
 - A runtime consumes quota or compute units until stopped: stop what you created once its outputs are downloaded.
 - Runtimes are temporary: keep results in Drive or a repository.
 - `repl`, `auth`, `drivemount` and `ssh` without a command need a person at a terminal.
