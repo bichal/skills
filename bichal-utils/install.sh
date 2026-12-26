@@ -16,12 +16,13 @@ install -m 755 "$SRC"/scripts/agy-auth "$SRC"/scripts/agy-council-review "$SRC"/
   "$SRC"/scripts/agy-run "$SRC"/scripts/agy-sfx "$SRC"/scripts/agy-lib.sh "$DEST/scripts/"
 cp "$SRC"/scripts/*.ps1 "$DEST/scripts/"
 cp "$SRC"/share/agy-review.schema.json "$DEST/share/"
-for s in agy gemini agy-council agy-logout agy-switch agy-image-review agy-image-gen agy-image-edit agy-sfx agy-orchestrate; do
+for s in agy gemini agy-council agy-logout agy-switch agy-image-review agy-image-gen agy-image-edit agy-sfx agy-orchestrate colab; do
   mkdir -p "$CL/skills/$s"
   sed "s|\${CLAUDE_PLUGIN_ROOT}|$DEST|g" "$SRC/skills/$s/SKILL.md" > "$CL/skills/$s/SKILL.md"
+  [ "$s" != colab ] || cp "$SRC/skills/$s/colab.sh" "$CL/skills/$s/"
 done
 cp "$SRC"/agents/Explore.md "$SRC"/agents/agy-explore.md "$SRC"/agents/agy-browser.md "$CL/agents/"
-echo "Installed to $DEST; skills agy, gemini (alias), agy-council, agy-logout, agy-switch, agy-image-review, agy-image-gen, agy-image-edit, agy-sfx, agy-orchestrate; agents Explore, agy-explore, agy-browser."
+echo "Installed to $DEST; skills agy, gemini (alias), agy-council, agy-logout, agy-switch, agy-image-review, agy-image-gen, agy-image-edit, agy-sfx, agy-orchestrate, colab; agents Explore, agy-explore, agy-browser."
 
 [ -f "$ST" ] || echo '{}' > "$ST"
 if command -v jq >/dev/null; then

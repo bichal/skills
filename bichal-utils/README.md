@@ -1,6 +1,6 @@
 # bichal-utils
 
-Personal utilities in one plugin: ten skills and three agents (`Explore`, `agy-explore`, `agy-browser`).
+Personal utilities in one plugin: eleven skills and three agents (`Explore`, `agy-explore`, `agy-browser`).
 
 ## agy skills
 Skills on top of the Antigravity CLI (`agy`; the models behind it are Gemini):
@@ -21,7 +21,7 @@ Model and effort are chosen by diff size/risk, never `xhigh`/`max`, Gemini quota
 
 ### Install
 - **Plugin (recommended):** `/plugin marketplace add bichal/skills` then `/plugin install bichal-utils@bichal-skills`. The hook is included; don't also register it in `settings.json` (it would run twice).
-- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the ten skills to `~/.claude/skills`, the three agents to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
+- **Manual, Linux/macOS/Git Bash/WSL:** `bash install.sh` (needs `git`, `jq`; `bash` because GitHub web upload drops the executable bit). Copies everything to `~/.local/share/bichal-utils`, the eleven skills to `~/.claude/skills`, the three agents to `~/.claude/agents`, and registers the Stop hook (replacing one from an older install).
 - **Manual, native Windows:** `powershell -ExecutionPolicy Bypass -File install.ps1` (agy-council only; untested on real Windows).
 
 Install and sign-in go through `scripts/agy-auth` (`status`, `install`, `login`, `code <code>`, `switch [--keep] [--force]`, `logout [--purge] [--force]`):
@@ -43,6 +43,13 @@ Skills, scripts and settings were renamed: `/gemini` → `/agy`, `/council` → 
 - Cloud: tested in a real cloud session (install, sign-in by link + code, logout with revoke). Manual revoke: Google account → Security → Third-party access → Antigravity. `agy --remote-agent` has no `-p` support and may be disabled; not needed here. The npm/pip packages named `agy` are **not** this CLI.
 - The hook/review covers tracked changes plus new untracked text files (not binaries, not files > 200 KB; `.gitignore` respected); it also works in a repo with no commits.
 - Tested on Linux only.
+
+## Colab
+**`/colab`** runs code on Google Colab CPU, GPU or TPU runtimes through [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli), with no browser or local machine needed. (The Colab MCP server is not used: it requires a browser tab on the same computer as the client.)
+
+- **Sign-in:** the skill prints a Google link; open it on any device and paste the code back in the chat. Needs `gcloud` and `tmux`.
+- **Across devices:** save the exported credential as the secret environment variable `COLAB_ADC_B64` in your cloud environment, and new sessions start signed in.
+- **Risk:** `gcloud` requires the `cloud-platform` scope, which covers all your Google Cloud, and everything in the environment can read the variable. Prefer a Google account without Cloud projects or billing, and a dedicated environment.
 
 ## Explore agent
 A read-only search agent (`agents/Explore.md`), meant to replace the default search agent:
